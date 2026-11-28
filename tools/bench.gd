@@ -36,6 +36,7 @@ func _init() -> void:
 	out += _racines()
 	out += _pause()
 	out += _genevrier()
+	out += _sous_bord()
 	print("=== BANC ===")
 	print(out)
 	quit()
@@ -220,3 +221,19 @@ func _genevrier() -> String:
 	return out
 
 
+
+
+## Lumière sous le niveau du bord du pot : noir seulement dans la terre du pot ; sur la terre et à côté du pot,
+## en cascade, la lumière vient d'au-dessus (orme de 3 ans).
+func _sous_bord() -> String:
+	var sim := TreeSim.new()
+	sim.reset(1, Species.ELM)
+	for w in 52 * 3:
+		sim.step_week()
+	sim._compute_shadow()
+	var out := "\n| lumière (orme 3 ans) | valeur |\n|---|---|\n"
+	var pts := {"dans la terre du pot (-2 cm)": Vector3(0.05, -0.02, 0.0), "posé sur la terre (-1 mm)": Vector3(0.05, -0.001, 0.0),
+			"en cascade à côté du pot (-3 cm)": Vector3(sim.root.hx + 0.02, -0.03, 0.0), "à l'air, 1 cm au-dessus": Vector3(0.05, 0.01, 0.0)}
+	for k in pts:
+		out += "| %s | %.2f |\n" % [k, sim._light(pts[k])]
+	return out

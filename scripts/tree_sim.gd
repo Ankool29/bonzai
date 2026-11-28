@@ -1136,9 +1136,12 @@ func _shadow_at(c: Vector3i) -> float:
 ## light_exp : la lumière traverse le feuillage en s'affaiblissant (Beer-Lambert), l'intérieur d'un houppier
 ## dense n'est jamais tout à fait noir. Sinon (pin) : l'ombre s'additionne jusqu'au noir.
 func _light(p: Vector3) -> float:
+	var c := _cell(p)
+	if c.y < 0 and not (absf(p.x) < root.hx and absf(p.z) < root.hz and p.y < root.soil_y - 0.005):
+		c.y = 0  # sous le bord du pot mais à l'air (sur la terre, en cascade à côté du pot) : lumière d'au-dessus
 	if light_exp:
-		return minf(exp(-_shadow_at(_cell(p))), 1.0)
-	return clampf(1.0 - _shadow_at(_cell(p)) + SH_A, 0.0, 1.0)
+		return minf(exp(-_shadow_at(c)), 1.0)
+	return clampf(1.0 - _shadow_at(c) + SH_A, 0.0, 1.0)
 
 
 func _light_dir(p: Vector3) -> Vector3:
