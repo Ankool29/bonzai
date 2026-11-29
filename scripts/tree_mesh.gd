@@ -846,12 +846,12 @@ func _rosette(s: TreeSim.Seg, born: float, weak: bool, selected: bool) -> void:
 	var d := (s.lat_dir * 0.5 + Vector3.UP * 0.5).normalized()
 	var a := _perp(d)
 	var b := d.cross(a)
-	for k in 20:
+	for k in 14:  # 14 lames un peu plus larges pour 20 à 40 aiguilles : le dessin reste léger
 		var ang := k * 2.4 + s.phase
 		var spread := 0.4 + 0.5 * float(k % 4) / 3.0
 		var r := (d + (a * cos(ang) + b * sin(ang)) * spread).normalized()
 		var col: Color = sim.leaf_colors[k % 2]
-		_ribbon(p, p + r * sim.foliage_size * (0.8 + 0.25 * float(k % 3) / 2.0), 0.0005, 0.0002, col, col.lightened(0.2), born, 1e9, weak, selected, false)
+		_ribbon(p, p + r * sim.foliage_size * (0.8 + 0.25 * float(k % 3) / 2.0), 0.0007, 0.0002, col, col.lightened(0.2), born, 1e9, weak, selected, false)
 
 
 ## Cèdre (étape 33) : cônes dressés au bout du rameau court. Mâle : chaton jaune de 4 cm, de la fin d'été à sa chute

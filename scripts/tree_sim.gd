@@ -665,13 +665,13 @@ func _cones() -> void:
 		if s.dry or not s.lat_bud or s.lat_child >= 0 or week - s.born < 52 or week - s.born > spur_years * 52:
 			continue
 		var y := s.end.y / maxf(top, 0.001)
-		if y < 0.6 and rng.randf() < 0.15:
+		if y < 0.6 and rng.randf() < 0.04:
 			s.cone_m = week
 			nm += 1
-		elif y > 0.5 and s.lat_dir.y > -0.2 and (s.cone_f < 0.0 or week - s.cone_f > 116) and rng.randf() < 0.03:
+		elif y > 0.5 and s.lat_dir.y > -0.2 and (s.cone_f < 0.0 or week - s.cone_f > 116) and rng.randf() < 0.008:
 			s.cone_f = week
 			nf += 1
-	_spend(minf(0.004 * nm + 0.02 * nf, 0.4) * segs[0].light)
+	_spend(minf(0.001 * nm + 0.006 * nf, 0.15) * segs[0].light)  # au plus 15 % de la lumière de l'année
 
 
 ## Coupe le segment i et tout ce qu'il porte. Renvoie false pour la base (on ne coupe pas tout l'arbre).
