@@ -265,7 +265,7 @@ func _cedre() -> String:
 
 
 ## Étape 33 : cèdre de 24 ans (graine 1) : cônes par an à partir de 20 ans, réserves avant / après leur
-## formation ; sommets du dessin ; export en semaine 40 pour le dessin de vérification.
+## formation ; sommets du dessin ; export en semaine 40 de la 25e année pour le dessin de vérification.
 func _cones() -> String:
 	var out := "\n| cèdre | an | entre-nœuds | cônes mâles | cônes femelles | réserves avant / après |\n|---|---|---|---|---|---|\n"
 	var sim := TreeSim.new()
@@ -285,7 +285,7 @@ func _cones() -> String:
 						nf += 1
 				out += "| | %d | %d | %d | %d | %.2f / %.2f |\n" % [y + 1, sim.segs.size(), nm, nf, before, sim.reserve]
 	var ms := Time.get_ticks_msec() - t0
-	for w in 7:
+	for w in 40:  # semaine 40 de la 25e année : chatons mâles et cônes femelles de 1re et 2e année
 		sim.step_week()
 	var m := TreeMesh.build(sim, PackedInt32Array(), sim.week, sim.week, true)
 	out += "\n24 ans : %d cm, santé %.2f, %d k sommets, simulation %d ms en tout\n" % [roundi(sim.height() * 100.0), sim.health(), TreeMesh.vertex_count(m) / 1000, ms]
