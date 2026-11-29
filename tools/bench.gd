@@ -38,6 +38,7 @@ func _init() -> void:
 	out += _genevrier()
 	out += _sous_bord()
 	out += _cedre()
+	out += _cones()
 	print("=== BANC ===")
 	print(out)
 	quit()
@@ -260,4 +261,36 @@ func _cedre() -> String:
 			for sg in sim.segs:
 				lines += "CSEG %f %f %f %f %f %f %f %f %d %d %f %f %f\n" % [sg.start.x, sg.start.y, sg.start.z, sg.end.x, sg.end.y, sg.end.z, sg.radius, sg.born, int(sg.lat_bud and sg.lat_child < 0), int(sg.dry), sg.lat_dir.x, sg.lat_dir.y, sg.lat_dir.z]
 			print(lines)
+	return out
+
+
+## Étape 33 : cèdre de 24 ans (graine 1) : cônes par an à partir de 20 ans, réserves avant / après leur
+## formation ; sommets du dessin ; export en semaine 40 de la 25e année pour le dessin de vérification.
+func _cones() -> String:
+	var out := "\n| cèdre | an | entre-nœuds | cônes mâles | cônes femelles | réserves avant / après |\n|---|---|---|---|---|---|\n"
+	var sim := TreeSim.new()
+	sim.reset(1, Species.CEDAR)
+	var t0 := Time.get_ticks_msec()
+	for y in 24:
+		for w in 52:
+			var before := sim.reserve
+			sim.step_week()
+			if sim.week % 52 == TreeSim.CONE_WEEK and y >= 19:
+				var nm := 0
+				var nf := 0
+				for sg in sim.segs:
+					if sg.cone_m == sim.week:
+						nm += 1
+					if sg.cone_f == sim.week:
+						nf += 1
+				out += "| | %d | %d | %d | %d | %.2f / %.2f |\n" % [y + 1, sim.segs.size(), nm, nf, before, sim.reserve]
+	var ms := Time.get_ticks_msec() - t0
+	while sim.week % 52 != 40:  # semaine 40 : chatons mâles et cônes femelles de 1re et 2e année
+		sim.step_week()
+	var m := TreeMesh.build(sim, PackedInt32Array(), sim.week, sim.week, true)
+	out += "\n24 ans : %d cm, santé %.2f, %d k sommets, simulation %d ms en tout\n" % [roundi(sim.height() * 100.0), sim.health(), TreeMesh.vertex_count(m) / 1000, ms]
+	var lines := "CONES %d %f\n" % [sim.week, sim.height()]
+	for sg in sim.segs:
+		lines += "KSEG %f %f %f %f %f %f %f %d %f %f %f %f %f %f\n" % [sg.start.x, sg.start.y, sg.start.z, sg.end.x, sg.end.y, sg.end.z, sg.radius, int(sg.dry), sg.born, sg.cone_m, sg.cone_f, sg.lat_dir.x, sg.lat_dir.y, sg.lat_dir.z]
+	print(lines)
 	return out

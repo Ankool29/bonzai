@@ -43,6 +43,8 @@ class Seg:
 	var defol := -1.0        # semaine de l'effeuillage (étape 28), -1 : jamais
 	var kick := false        # bourgeon réveillé par un pincement ou un effeuillage : part à la poussée provoquée
 	var juv := false         # genévrier : pousse en aiguilles juvéniles (née après un stress, étape 31)
+	var cone_m := -1.0       # cèdre : semaine d'apparition du cône mâle de ce rameau court (étape 33)
+	var cone_f := -1.0       # cèdre : semaine d'apparition du cône femelle
 	# recalculés à chaque poussée
 	var light := 0.0
 	var count := 0
@@ -103,6 +105,8 @@ var debt := 0.0               # coût des gestes faits quand les réserves sont 
 const DEFOL_REGROW := 4       # semaines sans feuilles après un effeuillage
 const GROW_WEEKS := 3.0       # durée d'allongement d'une pousse (écart entre deux poussées)
 const DIEBACK_WEEK := 35      # fin d'été : bilan de lumière des branches
+const CONE_WEEK := 33         # cèdre : les cônes apparaissent en fin d'été (étape 33)
+const CONE_AGE := 20          # cèdre : âge des premiers cônes (choix de jeu, pas de source fiable)
 
 # --- Grille d'ombre (Palubicki 2009, propagation en pyramide vers le bas) ---
 # Bonsaï seul sur sa table : seul l'arbre se fait de l'ombre, les côtés sont ouverts.
@@ -274,6 +278,8 @@ func step_week() -> void:
 		extra_local = false
 		for s in segs:
 			s.kick = false  # le réveil ne vaut que pour cette poussée
+	if leaf_shape == 4 and w == CONE_WEEK:
+		_cones()
 	if w == DIEBACK_WEEK:
 		_dieback()
 	if w == 0:
@@ -644,6 +650,28 @@ func _juniper_hint(i: int) -> Array:
 func _stress() -> void:
 	var y := floori(week / 52.0)
 	juv_until = maxi(juv_until, (y + (1 if week % 52 < 14 else 2)) * 52)
+
+
+## Cèdre (étape 33) : en fin d'été, à partir de CONE_AGE ans et en bonne santé, des cônes mâles sur une partie des
+## rameaux courts du bas de la couronne, des cônes femelles sur quelques rameaux courts du haut, dessus de branche
+## (Garden Guides, Virginia Tech, UCC). Ils coûtent des réserves : une année chargée de cônes pousse moins.
+func _cones() -> void:
+	if week / 52 < CONE_AGE or health() < 0.5:
+		return
+	var top := height()
+	var nm := 0
+	var nf := 0
+	for s in segs:
+		if s.dry or not s.lat_bud or s.lat_child >= 0 or week - s.born < 52 or week - s.born > spur_years * 52:
+			continue
+		var y := s.end.y / maxf(top, 0.001)
+		if y < 0.6 and rng.randf() < 0.04:
+			s.cone_m = week
+			nm += 1
+		elif y > 0.5 and s.lat_dir.y > -0.2 and (s.cone_f < 0.0 or week - s.cone_f > 116) and rng.randf() < 0.008:
+			s.cone_f = week
+			nf += 1
+	_spend(minf(0.001 * nm + 0.006 * nf, 0.15) * segs[0].light)  # au plus 15 % de la lumière de l'année
 
 
 ## Coupe le segment i et tout ce qu'il porte. Renvoie false pour la base (on ne coupe pas tout l'arbre).
