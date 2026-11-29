@@ -37,6 +37,7 @@ func _init() -> void:
 	out += _pause()
 	out += _genevrier()
 	out += _sous_bord()
+	out += _cedre()
 	print("=== BANC ===")
 	print(out)
 	quit()
@@ -236,4 +237,27 @@ func _sous_bord() -> String:
 			"en cascade à côté du pot (-3 cm)": Vector3(sim.root.hx + 0.02, -0.03, 0.0), "à l'air, 1 cm au-dessus": Vector3(0.05, 0.01, 0.0)}
 	for k in pts:
 		out += "| %s | %.2f |\n" % [k, sim._light(pts[k])]
+	return out
+
+
+## Étape 32 : cèdre sur 6 ans, 4 graines (robustesse) ; export de la graine 1 en été pour le dessin.
+func _cedre() -> String:
+	var out := "\n| cèdre (6 ans, été) | graine | entre-nœuds | hauteur (cm) | largeur (cm) | rameaux courts | santé |\n|---|---|---|---|---|---|---|\n"
+	for seed in [1, 2, 3, 4]:
+		var sim := TreeSim.new()
+		sim.reset(seed, Species.CEDAR)
+		for w in 52 * 5 + 30:
+			sim.step_week()
+		var spurs := 0
+		var wmax := 0.0
+		for sg in sim.segs:
+			wmax = maxf(wmax, Vector2(sg.end.x, sg.end.z).length())
+			if sg.lat_bud and sg.lat_child < 0 and not sg.dry and sim.week - sg.born > 30:
+				spurs += 1
+		out += "| cèdre | %d | %d | %d | %d | %d | %.2f |\n" % [seed, sim.segs.size(), roundi(sim.height() * 100.0), roundi(wmax * 200.0), spurs, sim.health()]
+		if seed == 1:
+			var lines := "CEDRE %d\n" % sim.week
+			for sg in sim.segs:
+				lines += "CSEG %f %f %f %f %f %f %f %f %d %d %f %f %f\n" % [sg.start.x, sg.start.y, sg.start.z, sg.end.x, sg.end.y, sg.end.z, sg.radius, sg.born, int(sg.lat_bud and sg.lat_child < 0), int(sg.dry), sg.lat_dir.x, sg.lat_dir.y, sg.lat_dir.z]
+			print(lines)
 	return out

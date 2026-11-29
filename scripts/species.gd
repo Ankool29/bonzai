@@ -258,4 +258,56 @@ const JUNIPER := {
 	"spur_years": 5.0,
 }
 
-const ALL := [ELM, PINE, MAPLE, GINKGO, JUNIPER]
+## Cèdre de l'Atlas (étape 32, docs/ETAPE32.md).
+const CEDAR := {
+	"name": "Cèdre de l'Atlas",
+	# Doc : Wikipédia (Cedrus), Trees and Shrubs Online, RHS, Gymnosperm Database, van den Berk : rameaux longs
+	# (charpente, aiguilles isolées en spirale) et rameaux courts (rosettes de 20 à 40 aiguilles de 2-2,5 cm).
+	# Sabatier, Baradat, Barthélémy (INRA) : une seule poussée par an chez l'Atlas. Branches qui s'étalent en
+	# plateaux. Écorce lisse et grise, puis petites plaques, brun-rouge dessous (Virginia Tech, Britannica).
+	# Bonsaï (BCI, AusBonsai, Bonsai Nut) : pincer les pousses tendres, peu de repousse sur le vieux bois,
+	# cicatrisation très lente.
+	"bark_colors": [Color(0.46, 0.45, 0.44), Color(0.38, 0.37, 0.37), Color(0.5, 0.32, 0.24), Color(0.2, 0.19, 0.19)],
+	"foliage_size": 0.02,   # aiguilles
+	"internode": 0.01,
+	"alpha": 1.6,
+	"apical": 0.6,
+	"max_per_flush": 6,
+	"preformed": 3,
+	"spur_len": 0.5,
+	"leaf_area": 0.5,
+	"sympodial": false,
+	"branch_angle": deg_to_rad(65.0),  # branches très ouvertes
+	"phyllotaxy": deg_to_rad(137.5),
+	"w_light": 0.3,
+	"w_up": 0.05,            # peu attirées vers le haut : plateaux
+	"jitter": 0.06,
+	"shed_ratio": 0.04,
+	"bud_life": 52 * 8,      # rameaux courts actifs 8 ans, puis bois nu
+	"backbud_chance": 0.2,   # repousse difficile
+	"capacity": 15000,
+	"max_sprouts": 0,
+	# Racines : pivot puis traçantes.
+	"root_n": 5,
+	"root_tap": 1,
+	"root_dip": 14.0,
+	"root_branch": 0.35,
+	"root_mix": 0.4,
+	"flushes": {17: 1.0},    # une seule poussée (polycyclisme rare chez l'Atlas)
+	"leaf_shape": 4,
+	"young_color": Color(0.55, 0.53, 0.45),
+	"autumn_color": Color(0.82, 0.6, 0.2),
+	"opposite": false,
+	"fork": false,
+	"bud_color": Color(0.5, 0.38, 0.26),
+	"bud_size": 0.001,
+	"light_exp": true,
+	"whorl": 0,
+	"leaf_years": 4,         # aiguilles isolées des rameaux longs
+	"heal": 0.4,             # cicatrisation très lente
+	"fall_span": 4.0,
+	"spur_years": 8.0,
+	"leaf_colors": [Color(0.36, 0.52, 0.5), Color(0.3, 0.45, 0.43)],  # bleu-vert glauque
+}
+
+const ALL := [ELM, PINE, MAPLE, GINKGO, JUNIPER, CEDAR]
