@@ -189,6 +189,8 @@ func _build(highlight: PackedInt32Array, leaves: bool) -> Array:
 				var rb := (floorf(s.born / 52.0) + 1.0) * 52.0 + float(sim.flushes.keys().min())
 				if rb <= t and t - rb <= sim.spur_years * 52.0:
 					_rosette(s, rb, weak[i] == 1, marked.has(i))
+			if sim.leaf_shape == 4:
+				_cones(s)
 			if sim.leaf_years == 0 and weak[i] == 0 and s.lat_bud and s.lat_child < 0:
 				var age := year_now - floorf(s.born / 52.0)
 				if age >= 1.0 and age <= sim.spur_years and spring <= t:
@@ -849,11 +851,53 @@ func _rosette(s: TreeSim.Seg, born: float, weak: bool, selected: bool) -> void:
 		var spread := 0.4 + 0.5 * float(k % 4) / 3.0
 		var r := (d + (a * cos(ang) + b * sin(ang)) * spread).normalized()
 		var col: Color = sim.leaf_colors[k % 2]
-		_ribbon(p, p + r * sim.foliage_size * (0.8 + 0.25 * float(k % 3) / 2.0), 0.0005, 0.0002, col, col.lightened(0.2), born, 1e9, weak, selected)
+		_ribbon(p, p + r * sim.foliage_size * (0.8 + 0.25 * float(k % 3) / 2.0), 0.0005, 0.0002, col, col.lightened(0.2), born, 1e9, weak, selected, false)
+
+
+## Cèdre (étape 33) : cônes dressés au bout du rameau court. Mâle : chaton jaune de 4 cm, de la fin d'été à sa chute
+## après le pollen (Oregon State, UCC). Femelle : tonnelet vert-violacé, qui grossit jusqu'à 6 cm l'été suivant,
+## brun la 2e année, puis se désagrège en laissant son axe quelques semaines (RHS, Virginia Tech, Garden Guides).
+func _cones(s: TreeSim.Seg) -> void:
+	var p := sim._lat_pos(s)
+	if s.cone_m >= 0.0 and t >= s.cone_m and t < s.cone_m + 11.0:
+		_cone(p, 0.04, 0.005, [0.5, 0.9, 1.0, 1.0, 0.9, 0.4], Color(0.85, 0.72, 0.3), s.cone_m, s.cone_m + 11.0)
+	if s.cone_f < 0.0 or t < s.cone_f:
+		return
+	var a := t - s.cone_f
+	if a < 104.0:
+		var size := clampf(0.2 + 0.8 * (a - 30.0) / 30.0, 0.2, 1.0)  # fleur de 1,2 cm, puis le cône grossit l'été suivant
+		var col := Color(0.42, 0.45, 0.4).lerp(Color(0.45, 0.3, 0.42), 0.5) if a < 70.0 else Color(0.52, 0.38, 0.24)
+		_cone(p, 0.06 * size, 0.02 * size, [0.55, 0.9, 1.0, 1.0, 0.9, 0.6], col, s.cone_f, s.cone_f + 104.0)
+	elif a < 116.0:
+		_cone(p, 0.045, 0.002, [1.0, 1.0, 1.0, 1.0, 0.8, 0.3], Color(0.4, 0.3, 0.22), s.cone_f + 104.0, s.cone_f + 116.0)
+
+
+## Cône dressé : 6 anneaux de 8 faces de la base au sommet (profil des rayons), fermé en haut. Ombrage en dur dans la
+## couleur (le maillage des aiguilles n'a pas de normales).
+func _cone(p: Vector3, l: float, r: float, prof: Array, col: Color, born: float, gone: float) -> void:
+	var rings: Array[PackedVector3Array] = []
+	for k in prof.size():
+		var ring := PackedVector3Array()
+		for j in 8:
+			var ang := j * TAU / 8.0
+			ring.append(p + Vector3(cos(ang) * r * prof[k], l * k / (prof.size() - 1.0), sin(ang) * r * prof[k]))
+		rings.append(ring)
+	var top := p + Vector3.UP * l
+	for k in rings.size():
+		for j in 8:
+			var j2 := (j + 1) % 8
+			var shade := 0.75 + 0.25 * cos(j * TAU / 8.0 - 0.8)
+			var c := Color(col.r * shade, col.g * shade, col.b * shade)
+			var q: Array = [rings[k][j], rings[k][j2], top] if k == rings.size() - 1 else [rings[k][j], rings[k][j2], rings[k + 1][j2], rings[k][j], rings[k + 1][j2], rings[k + 1][j]]
+			for v in q:
+				nverts.append(v)
+				ncols.append(c)
+				nc0.append_array([born, 2.0, gone, 0.0])
+				nc1.append_array([p.x, p.y, p.z, 0.0])
 
 
 ## Ruban croisé (deux quadrilatères à angle droit) de p0 à p1, de largeur w0 à w1, couleur c0 à c1.
-func _ribbon(p0: Vector3, p1: Vector3, w0: float, w1: float, c0: Color, c1: Color, born: float, gone: float, weak: bool, selected: bool) -> void:
+func _ribbon(p0: Vector3, p1: Vector3, w0: float, w1: float, c0: Color, c1: Color, born: float, gone: float, weak: bool, selected: bool, cross := true) -> void:
 	if weak:
 		c0 = c0.lerp(WEAK, 0.6)
 		c1 = c1.lerp(WEAK, 0.6)
@@ -862,7 +906,7 @@ func _ribbon(p0: Vector3, p1: Vector3, w0: float, w1: float, c0: Color, c1: Colo
 		c1 = c0
 	var d := (p1 - p0).normalized()
 	var u := _perp(d)
-	for wv in [u, d.cross(u)]:
+	for wv in ([u, d.cross(u)] if cross else [u]):  # une seule lame : moitié moins de sommets (rosettes du cèdre)
 		var q := [p0 - wv * w0, p0 + wv * w0, p1 + wv * w1, p1 - wv * w1]
 		for k in [0, 1, 2, 0, 2, 3]:
 			nverts.append(q[k])
