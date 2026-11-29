@@ -24,4 +24,5 @@
 - Étape 30b : la simulation avance par semaines ; en pause au milieu d'une semaine, une coupe s'applique à l'arbre de fin de semaine (les pousses à venir de la semaine existent déjà). Le retour en arrière à la pause bloque l'écran ~0,15 s sur un très gros arbre.
 - Étape 31 (genévrier) : réglages trouvés au banc (pas encore essayés dans le jeu). Le feuillage juvénile ne change que le dessin (pas encore la valeur de l'arbre). Pas de jin ni de shari. L'intérieur à l'ombre sèche beaucoup sur un arbre jamais taillé.
 - Corrigé : tout ce qui passait sous le niveau du bord du pot était compté comme sous la terre (sans lumière) : les branches posées sur la terre ou en cascade s'affaiblissaient puis tombaient. Seule la terre du pot reste dans le noir.
-- Étape 32 (cèdre) : réglages trouvés au banc (pas encore essayés dans le jeu). Les rosettes coûtent cher en sommets (240 chacune). Pas de pointe penchée ni de cônes.
+- Étape 32 (cèdre) : réglages trouvés au banc (pas encore essayés dans le jeu). Rosettes allégées à l'étape 33 ; cônes faits ; pas de pointe penchée (l'Atlas a une flèche dressée).
+- Étape 33 : âge des premiers cônes du cèdre (20 ans) choisi sans source. Un très grand arbre (12 000 entre-nœuds) dépasse 1,4 million de sommets : à alléger si ça rame (toutes espèces).
