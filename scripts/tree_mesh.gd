@@ -132,7 +132,7 @@ static func set_time(mat: ShaderMaterial, time: float, t_start: float, t_end: fl
 
 
 static func bark_material(s: TreeSim) -> ShaderMaterial:
-	var mat := toon(2 if s.whorl > 0 else [1, 4, 6, 7][s.leaf_shape], Color.WHITE, true, 1)  # écorce selon l'espèce
+	var mat := toon(2 if s.whorl > 0 else [1, 4, 6, 7, 2][s.leaf_shape], Color.WHITE, true, 1)  # écorce selon l'espèce
 	for k in 4:
 		mat.set_shader_parameter(["tone1", "tone2", "tone3", "fissure"][k], s.bark_colors[k])
 	mat.set_shader_parameter("young_color", s.young_color)
@@ -184,6 +184,11 @@ func _build(highlight: PackedInt32Array, leaves: bool) -> Array:
 			_foliage(s, weak[i] == 1, marked.has(i))
 			# Rameaux courts : au printemps, un bourgeon latéral dormant du bois de 1 à 5 ans débourre en rosette
 			# de feuilles sans s'allonger (2 feuilles, 1 pour les bourgeons opposés). Purement visuel.
+			if sim.leaf_shape == 4 and s.lat_bud and s.lat_child < 0:
+				# cèdre (étape 32) : rameau court à rosette, du printemps qui suit la pousse jusqu'à spur_years
+				var rb := (floorf(s.born / 52.0) + 1.0) * 52.0 + float(sim.flushes.keys().min())
+				if rb <= t and t - rb <= sim.spur_years * 52.0:
+					_rosette(s, rb, weak[i] == 1, marked.has(i))
 			if sim.leaf_years == 0 and weak[i] == 0 and s.lat_bud and s.lat_child < 0:
 				var age := year_now - floorf(s.born / 52.0)
 				if age >= 1.0 and age <= sim.spur_years and spring <= t:
@@ -595,6 +600,8 @@ func _foliage(s: TreeSim.Seg, weak: bool, selected: bool, turn := 0.0, scale := 
 		if gone >= t0:
 			if sim.leaf_shape == 3:
 				_scales(s, h, weak, selected, gone)
+			elif sim.leaf_shape == 4:
+				_cedar(s, h, weak, selected, gone)
 			else:
 				_needles(s, h, weak, selected, gone)
 		return
@@ -812,6 +819,37 @@ func _scales(s: TreeSim.Seg, h: float, weak: bool, selected: bool, gone: float) 
 	for sg in [-1.0, 1.0]:
 		var m := s.end + dir * l * 0.5
 		_ribbon(m, m + (dir + side * sg * 0.7).normalized() * l * 0.5, 0.0008, 0.0005, c0.lerp(c1, 0.5), c1, born, gone, weak, selected)
+
+
+## Cèdre (étape 32) : aiguilles isolées en spirale sur la pousse longue (Wikipédia, RHS).
+func _cedar(s: TreeSim.Seg, h: float, weak: bool, selected: bool, gone: float) -> void:
+	var d := (s.end - s.start).normalized()
+	var l := (s.end - s.start).length()
+	var a := _perp(d)
+	var b := d.cross(a)
+	var n := clampi(int(l / 0.0015), 1, 12)
+	for k in n:
+		var p := s.start + d * l * (k + 0.5) / n
+		var ang := s.phase + k * 2.4
+		var r := a * cos(ang) + b * sin(ang)
+		var col: Color = sim.leaf_colors[(k + int(h * 5.0)) % 2]
+		var born := s.born + s.grow_time * (k + 0.5) / n
+		_ribbon(p, p + (d * 0.6 + r).normalized() * sim.foliage_size * (0.7 + 0.3 * h), 0.0005, 0.0002, col, col.lightened(0.15), born, gone, weak, selected)
+
+
+## Cèdre : rosette d'une vingtaine d'aiguilles au bout d'un rameau court (bourgeon latéral qui dort), en brosse
+## autour de la direction du bourgeon (Wikipédia : 15 à 45 ; van den Berk : 20 à 40, 2 à 2,5 cm).
+func _rosette(s: TreeSim.Seg, born: float, weak: bool, selected: bool) -> void:
+	var p := sim._lat_pos(s)
+	var d := (s.lat_dir * 0.5 + Vector3.UP * 0.5).normalized()
+	var a := _perp(d)
+	var b := d.cross(a)
+	for k in 20:
+		var ang := k * 2.4 + s.phase
+		var spread := 0.4 + 0.5 * float(k % 4) / 3.0
+		var r := (d + (a * cos(ang) + b * sin(ang)) * spread).normalized()
+		var col: Color = sim.leaf_colors[k % 2]
+		_ribbon(p, p + r * sim.foliage_size * (0.8 + 0.25 * float(k % 3) / 2.0), 0.0005, 0.0002, col, col.lightened(0.2), born, 1e9, weak, selected)
 
 
 ## Ruban croisé (deux quadrilatères à angle droit) de p0 à p1, de largeur w0 à w1, couleur c0 à c1.
