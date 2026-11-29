@@ -268,7 +268,7 @@ const CEDAR := {
 	# Bonsaï (BCI, AusBonsai, Bonsai Nut) : pincer les pousses tendres, peu de repousse sur le vieux bois,
 	# cicatrisation très lente.
 	"bark_colors": [Color(0.46, 0.45, 0.44), Color(0.38, 0.37, 0.37), Color(0.5, 0.32, 0.24), Color(0.2, 0.19, 0.19)],
-	"foliage_size": 0.02,   # aiguilles
+	"foliage_size": 0.015,  # aiguilles (2-2,5 cm en nature, plus courtes en pot)
 	"internode": 0.01,
 	"alpha": 1.6,
 	"apical": 0.6,

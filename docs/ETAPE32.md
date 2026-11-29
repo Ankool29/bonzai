@@ -1,6 +1,6 @@
 # Étape 32 : cèdre de l'Atlas (Cedrus atlantica)
 
-En attente de validation par le joueur.
+Validé par le joueur le 29/11/2026. Fait.
 
 ## Botanique (sources)
 - Rameaux de deux sortes : les rameaux longs font la charpente des branches, les rameaux courts (« spurs »)
@@ -38,3 +38,12 @@ En attente de validation par le joueur.
 
 ## Hors de cette étape
 - Pointe penchée du tronc, cônes.
+
+## Résultats (banc)
+- 6 ans en été, 4 graines : 807 à 1023 entre-nœuds, 25 à 29 cm de haut, 16 à 24 cm de large, 226 à 264 rameaux
+  courts, santé 1,1 à 1,2.
+- 8 ans : 1660 entre-nœuds, 0,04 s de simulation par an, 0,3 s de dessin, 350 000 sommets (les rosettes pèsent
+  lourd : 240 sommets chacune).
+- Aiguilles dessinées à 1,5 cm (2 à 2,5 cm en nature, plus courtes en pot).
+- Port encore conique à 6 ans, comme un jeune cèdre ; les plateaux viendront avec l'âge et la taille.
+- Dessin de vérification : `docs/cedre_verif.png`.
