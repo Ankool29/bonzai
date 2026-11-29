@@ -836,7 +836,7 @@ func _cedar(s: TreeSim.Seg, h: float, weak: bool, selected: bool, gone: float) -
 		var r := a * cos(ang) + b * sin(ang)
 		var col: Color = sim.leaf_colors[(k + int(h * 5.0)) % 2]
 		var born := s.born + s.grow_time * (k + 0.5) / n
-		_ribbon(p, p + (d * 0.6 + r).normalized() * sim.foliage_size * (0.7 + 0.3 * h), 0.0005, 0.0002, col, col.lightened(0.15), born, gone, weak, selected)
+		_ribbon(p, p + (d * 0.6 + r).normalized() * sim.foliage_size * (0.7 + 0.3 * h), 0.0005, 0.0002, col, col.lightened(0.15), born, gone, weak, selected, false)
 
 
 ## Cèdre : rosette d'une vingtaine d'aiguilles au bout d'un rameau court (bourgeon latéral qui dort), en brosse
