@@ -130,6 +130,7 @@ func _ready() -> void:
 	sun.shadow_enabled = false  # pas d'ombres pendant le travail (chauffe) ; elles serviront à l'exposition
 	sun.directional_shadow_max_distance = 3.0  # ombres nettes sur la petite scène
 	world.add_child(sun)
+	RenderingServer.directional_shadow_atlas_set_size(4096, true)  # ombres plus fines (style réaliste)
 	var cfg := ConfigFile.new()
 	if cfg.load(SETTINGS) == OK:
 		realistic = cfg.get_value("affichage", "realiste", false)
@@ -585,7 +586,9 @@ func _mode() -> void:
 	panel.visible = not in_garden
 	gauges.visible = not in_garden
 	sun.shadow_enabled = in_garden or realistic  # cel shading : ombres seulement à l'exposition (chauffe)
-	sun.directional_shadow_max_distance = 8.0 if in_garden else 3.0
+	sun.directional_shadow_max_distance = 8.0 if in_garden else 1.2
+	# au travail, une seule carte d'ombre serrée sur l'arbre : ombres fines au lieu de pavés
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if in_garden else DirectionalLight3D.SHADOW_ORTHOGONAL
 	max_dist = 7.0 if in_garden else 2.0
 	cam.near = 0.02 if in_garden else 0.005  # précision de profondeur sur toute la cour
 
@@ -615,7 +618,7 @@ func _apply_style() -> void:
 		env.sky = sky
 		env.background_mode = Environment.BG_SKY
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-		env.ambient_light_energy = 0.9
+		env.ambient_light_energy = 0.6  # plus de contraste entre lumière et ombre
 		env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 		env.tonemap_mode = Environment.TONE_MAPPER_AGX
 		env.glow_enabled = true

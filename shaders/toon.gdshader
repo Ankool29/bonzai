@@ -24,7 +24,7 @@ uniform int pattern = 0;
 uniform bool use_tex = false;
 uniform sampler2D bark_tex : source_color, filter_linear_mipmap, repeat_enable;      // RGB couleur, A rugosité
 uniform sampler2D bark_height : hint_default_white, filter_linear_mipmap, repeat_enable;
-const float TEX_SIZE = 0.03;  // une répétition de la texture couvre 3 cm
+const float TEX_SIZE = 0.012;  // une répétition de la texture couvre 1,2 cm (3 cm : écailles trop grosses)
 uniform vec3 tone1 : source_color = vec3(0.56, 0.55, 0.5);
 uniform vec3 tone2 : source_color = vec3(0.5, 0.52, 0.42);
 uniform vec3 tone3 : source_color = vec3(0.72, 0.5, 0.3);
