@@ -80,6 +80,7 @@ var last_save := 0.0
 var info_line := ""    # 2e ligne des infos, recalculée seulement quand aucun calcul ne touche sim
 var play_btn: Button
 var speed_btn: Button
+var face_btn: Button
 var loader: Polygon2D
 
 var touches := {}
@@ -234,8 +235,28 @@ func _open(i: int) -> void:
 	for b in pine_btns:
 		b.visible = sim.whorl > 0
 	_size_pot()
+	_show_face()
 	_refresh()
 	_recenter()
+
+
+## Orientation du pot (étape 40) : auto (tourné régulièrement), ou un côté bloqué face au soleil.
+func _next_face() -> void:
+	if _busy():
+		return
+	sim.face = (sim.face + 2) % 5 - 1  # -1, 0, 1, 2, 3, puis -1
+	garden.save_tree(garden.current)
+	_show_face()
+	_say("Pot tourné régulièrement : pousse égale de tous les côtés." if sim.face < 0 else "Le côté %s reste face au soleil : il poussera plus fort." % FACES[sim.face + 1])
+
+
+const FACES := ["auto", "avant", "gauche", "arrière", "droit"]
+
+
+## Le soleil de la scène vient du côté bloqué (l'arbre reste face à la caméra).
+func _show_face() -> void:
+	face_btn.text = "Orientation : " + FACES[sim.face + 1]
+	sun.rotation_degrees.y = 35.0 if sim.face < 0 else [0.0, -90.0, 180.0, 90.0][sim.face]
 
 
 ## Effeuillage (étape 28) : la branche choisie (partiel, feuilles du bout gardées), sinon tout l'arbre.
@@ -360,6 +381,7 @@ func _build_ui() -> void:
 	play_btn = _button(pages[0], "Lecture", _toggle_play, "lecture")
 	speed_btn = _button(pages[0], "×1", _next_speed)
 	_button(pages[0], "Style", _toggle_style)
+	face_btn = _button(pages[0], "Orientation : auto", _next_face)
 	for k in 3:
 		var b := _button(pages[1], ["Doigts", "Ciseaux", "Concave"][k], _set_tool.bind(k), ["doigts", "ciseaux", "concave"][k])
 		b.toggle_mode = true
@@ -580,6 +602,8 @@ func _work(s: int) -> void:
 
 func _mode() -> void:
 	exhibit.visible = in_garden
+	if in_garden:
+		sun.rotation_degrees.y = 35.0
 	for n in [wood_mi, leaves_mi, needles_mi, pot_mi, soil_mi, overlay, hl_wood, hl_leaf]:
 		n.visible = not in_garden
 	mound_mi.visible = not in_garden and sim != null and sim.root.soil_y > sim.root.rim_y

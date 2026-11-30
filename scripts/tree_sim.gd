@@ -79,6 +79,7 @@ var syl := 3.0
 var preformed := 0            # feuilles déjà formées dans le bourgeon (0 : environ une par unité de vigueur)
 var spur_len := 0.8           # longueur relative des entre-nœuds d'un rameau court
 var leaf_area := 1.0          # surface de feuille par nœud (ombre portée, cerne, seuil de dépérissement)
+var face := -1                # étape 40 : -1 pot tourné régulièrement (soleil moyen, d'en haut) ; 0 à 3 côté au soleil : avant, gauche, arrière, droite
 var light_exp := false        # lumière à travers le feuillage (feuillus tolérants à l'ombre)
 var sympodial := false        # le bourgeon terminal avorte en hiver : croissance en zigzag
 var opposite := false         # bourgeons par paires opposées (érable) ; phyllotaxy = rotation d'une paire à l'autre
@@ -129,6 +130,8 @@ const GZ := 40
 const SH_A := 0.15
 const SH_B := 2.2
 const SH_Q := 4
+const SUN_SLANT := 0.7  # soleil à 55° : l'ombre se décale de 1 / tan(55°) case par case de descente
+const SUN_SIDES := [Vector3(0, 0, 1), Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(1, 0, 0)]  # vers le soleil, selon face
 var shadow := PackedFloat32Array()
 
 var segs: Array[Seg] = []
@@ -1242,6 +1245,7 @@ func _leafless(s: Seg) -> float:
 
 
 func _cast(c: Vector3i, count: float) -> void:
+	var o: Vector3 = Vector3.ZERO if face < 0 else -SUN_SIDES[face] * SUN_SLANT  # l'ombre part à l'opposé du soleil
 	for q in SH_Q + 1:
 		var y := c.y - q
 		if y < 0:
@@ -1249,11 +1253,13 @@ func _cast(c: Vector3i, count: float) -> void:
 		if y >= GY:
 			continue
 		var v := SH_A * leaf_area * pow(SH_B, -q) * count
+		var ox := roundi(o.x * q)
+		var oz := roundi(o.z * q)
 		for dz in range(-q, q + 1):
-			var z := c.z + dz
+			var z := c.z + dz + oz
 			if z < 0 or z >= GZ:
 				continue
 			for dx in range(-q, q + 1):
-				var x := c.x + dx
+				var x := c.x + dx + ox
 				if x >= 0 and x < GX:
 					shadow[(y * GZ + z) * GX + x] += v

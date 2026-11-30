@@ -41,6 +41,7 @@ func _init() -> void:
 	out += _cones()
 	out += _croissance()
 	out += _etape38()
+	out += _etape40()
 	print("=== BANC ===")
 	print(out)
 	quit()
@@ -408,4 +409,32 @@ func _etape38() -> String:
 	return out
 
 
-
+## Étape 40 : orientation du pot. Bois et pointes côté avant (z > 0) et arrière, centre des pointes, à 6 ans.
+func _etape40() -> String:
+	var out := "\n| étape 40, 6 ans | bois avant / arrière (cm³) | pointes avant / arrière | centre des pointes z (cm) |\n|---|---|---|---|\n"
+	for sp in [Species.ELM, Species.PINE]:
+		for f in [-1, 0]:
+			var sim := TreeSim.new()
+			sim.reset(1, sp)
+			sim.face = f
+			for y in 6:
+				sim.step_week()
+				while sim.week % 52 != 36:
+					sim.step_week()
+			var wv := [0.0, 0.0]
+			var tp := [0, 0]
+			var cz := 0.0
+			var top := "TOP %s %d\n" % [sp["name"], f]
+			for s in sim.segs:
+				if s.dry:
+					continue
+				var m := (s.start + s.end) * 0.5
+				var k := 0 if m.z > 0.0 else 1
+				wv[k] += PI * s.radius * s.radius * (s.end - s.start).length() * 1e6
+				if s.term_bud:
+					tp[k] += 1
+					cz += s.end.z
+					top += "TIP %f %f\n" % [s.end.x, s.end.z]
+			print(top)
+			out += "| %s, %s | %.0f / %.0f | %d / %d | %.1f |\n" % [sp["name"], "auto" if f < 0 else "avant au soleil", wv[0], wv[1], tp[0], tp[1], cz / maxf(tp[0] + tp[1], 1) * 100.0]
+	return out

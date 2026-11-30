@@ -34,3 +34,4 @@
 - Étape 37 (retouche) : relief des feuilles retiré (marches visibles), détail atténué, érable : texture de l'orme posée lobe par lobe.
 - Corrigé (étape 38) : une coupe d'automne ne réveillait plus les bourgeons au printemps (réveil effacé au 1er janvier).
 - Étape 39 : 9e décile des pousses de l'orme à 7,8 cm (cible > 10 cm) ; orme +29 % de sommets à 8 ans ; érable peu étalé.
+- Étape 40 : soleil fixe (ni course du jour ni saisons) ; le côté au soleil ne sèche pas plus vite (pas d'arrosage).
