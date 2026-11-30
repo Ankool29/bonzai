@@ -1008,7 +1008,7 @@ func _grow() -> void:
 		var dormant := s.lat_bud_age > 52 and s.release <= 1.0
 		if s.lat_bud and not dormant and (s.v_lat >= 1.0 if summer else s.v_lat + rng.randf() >= 1.0):
 			s.lat_bud = false
-			var syl_shoot := s.lat_bud_age == 0 and not (s.release > 1.0 or s.kick or s.forced)
+			var syl_shoot := syl > 0.0 and s.lat_bud_age == 0 and not (s.release > 1.0 or s.kick or s.forced)
 			s.lat_child = _shoot(i, s.lat_dir, s.v_lat, syl_shoot)
 		s.v_term = 0.0
 		s.v_lat = 0.0

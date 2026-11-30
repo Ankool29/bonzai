@@ -414,8 +414,8 @@ func _etape38() -> String:
 ## Diagnostic temporaire (étape 39) : forme et pousses par espèce et par réglage de dominance apicale.
 func _diag39() -> String:
 	var out := "\n| diag 39 | ad / syl | entre-nœuds 8 ans | haut. / larg. 8 ans (cm) | pointes | pousses an 5 : moy. / 9e déc. / max (cm), nœuds max | sylleptiques an 5 | sommets 8 ans | santé |\n|---|---|---|---|---|---|---|---|---|\n"
-	var runs := [[Species.ELM, -1.0, 1.0], [Species.ELM, -1.0, 0.8], [Species.ELM, -1.0, 0.65], [Species.MAPLE, -1.0, 0.8], [Species.MAPLE, -1.0, 0.65],
-			[Species.JUNIPER, -1.0, 1.0, 2], [Species.JUNIPER, -1.0, 1.0, 3]]
+	var runs := [[Species.ELM, -1.0, 0.6], [Species.ELM, -1.0, 0.55], [Species.ELM, -1.0, 0.6, 2], [Species.MAPLE, -1.0, 0.8, 2],
+			[Species.JUNIPER, -1.0, 1.0], [Species.JUNIPER, -1.0, 1.0, 2], [Species.GINKGO, -1.0, 1.0], [Species.PINE, -1.0, 1.0], [Species.CEDAR, -1.0, 1.0]]
 	for r in runs:
 		var sim := TreeSim.new()
 		sim.reset(r[3] if r.size() > 3 else 1, r[0])
