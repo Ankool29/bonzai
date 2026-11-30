@@ -413,8 +413,8 @@ func _etape38() -> String:
 ## Diagnostic temporaire (étape 39) : réglage des pousses fortes.
 func _diag39() -> String:
 	var out := "\n| diag 39 | réglage | entre-nœuds 8 ans | hauteur 5 / 8 ans (cm) | Ø 8 ans (mm) | pousses an 5 : moy. / 9e déc. / max (cm) | vigueur moy. | santé |\n|---|---|---|---|---|---|---|---|\n"
-	var sets := [[1.0, 1.0, 1.6], [1.0, 2.0, 2.6], [1.3, 1.0, 1.6], [1.3, 2.0, 2.6], [1.6, 2.0, 2.6], [2.0, 2.5, 3.0]]
-	for sp in [Species.ELM, Species.MAPLE, Species.PINE]:
+	var sets := [[1.0, 1.0, 1.6], [1.2, 1.5, 2.4], [1.3, 1.5, 2.4]]
+	for sp in Species.ALL:
 		for st in sets:
 			var sim := TreeSim.new()
 			sim.reset(1, sp)
