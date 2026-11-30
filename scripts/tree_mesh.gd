@@ -7,6 +7,7 @@ extends RefCounted
 ## - pin : aiguilles par paires dessinées en géométrie (deux triangles fins croisés).
 
 const SIDES := 12
+static var NOISE := _make_noise()  # irrégularités du bois (étape 36)
 var sides := SIDES  # faces des anneaux en cours : 6 pour les rameaux fins et les bourgeons
 static var all_roots := false  # rempotage (étape 23b) : toute la charpente racinaire, motte à nu
 static var root_sel := -1      # racine choisie pour la coupe (surlignée avec tout ce qui en part)
@@ -211,8 +212,6 @@ func _build(highlight: PackedInt32Array, leaves: bool) -> Array:
 			_buds(s)
 		if seg_f[i] > 0.0 and (s.wire > 0 or s.mark > 0.05):
 			_wire_helix(i, s)
-		if s.wound_r > 0.0:
-			_wound(s)
 	if n > 0 and not only:
 		_roots()
 	if not only:
@@ -222,7 +221,9 @@ func _build(highlight: PackedInt32Array, leaves: bool) -> Array:
 
 ## Un axe : la suite des prolongements depuis i0, en un seul tube à l'épaisseur lissée.
 func _axis(i0: int, seg_f: PackedFloat32Array, seg_col: PackedColorArray) -> void:
-	sides = 6 if sim.segs[i0].radius < 0.00075 else SIDES  # rameau de moins de 1,5 mm : 6 faces suffisent
+	# faces selon l'épaisseur : 6 pour un rameau de moins de 1,5 mm, plus sur le gros bois (pas d'arêtes, étape 36)
+	var r0 := sim.segs[i0].radius
+	sides = 6 if r0 < 0.00075 else (SIDES if r0 < 0.004 else (18 if r0 < 0.008 else 24))
 	var chain: Array[int] = []
 	var k := i0
 	while k >= 0 and seg_f[k] > 0.0:
@@ -289,7 +290,7 @@ func _axis(i0: int, seg_f: PackedFloat32Array, seg_col: PackedColorArray) -> voi
 			pidx.append(m)
 	# Lissage de Chaikin (coupe les angles sans jamais dépasser, contrairement à une spline). Chaque passe double
 	# les anneaux : 3 passes sur les axes épais, 1 sur les rameaux fins (audit : ×8 anneaux partout avant).
-	for it in (3 if sides == SIDES else 1):
+	for it in (3 if sides >= SIDES else 1):
 		if pts.size() < 3:
 			break
 		var np: Array[Vector3] = [pts[0]]
@@ -320,12 +321,35 @@ func _axis(i0: int, seg_f: PackedFloat32Array, seg_col: PackedColorArray) -> voi
 		for c in [sim.segs[j].main_child, sim.segs[j].lat_child]:
 			if c >= 0 and c != cont[j] and seg_f[c] > 0.0 and sim.segs[c].radius > 0.15 * sim.segs[j].radius:
 				lat.append([sim.segs[j].end, float(m + 1 + off), (sim.segs[c].end - sim.segs[c].start).normalized(), sim.segs[c].radius])
+	# Plaies de taille du bois de cet axe (étape 36) : creusées dans les anneaux ; une coupe en bout d'axe ferme
+	# le tube autrement (_wound_cap).
+	var last := chain[-1]
+	var top_cut := seg_f[last] >= 1.0 and cont[last] < 0 and sim.segs[last].wound_full > 0.0 and not sim.segs[last].wound_side
+	var wounds := []
+	for j in chain:
+		var s := sim.segs[j]
+		if (s.wound_full > 0.0 or s.scar > 0.0) and not (j == last and top_cut):
+			var age := t - s.wound_t
+			var wood := Color(0.86, 0.76, 0.56).lerp(Color(0.62, 0.6, 0.56), clampf(age / 104.0, 0.0, 1.0))  # grisaille
+			var size := maxf(s.wound_full, s.scar)
+			wounds.append([s.end, s.wound_dir, size * 1.05, size * 1.3, s.wound_r / maxf(s.wound_full, 0.000001),
+					s.wound_concave, Color(wood.r, wood.g, wood.b, 1.0), s.scar if s.wound_full == 0.0 else 0.0])
+	# Pied du tronc : les grosses racines prolongent des côtes sur le bas du tronc (étape 36).
+	var buttress := []
+	if i0 == 0:
+		var rs := sim.root
+		for k2 in rs.p0.size():
+			if rs.par[k2] < 0 and rs.rad[k2] > 0.25 * sim.segs[0].radius:
+				var hd := Vector3(rs.dir[k2].x, 0.0, rs.dir[k2].z)
+				if hd.length() > 0.2:
+					buttress.append([hd.normalized(), minf(0.5, 0.6 * rs.rad[k2] / sim.segs[0].radius)])
 	var d := (pts[1] - pts[0]).normalized()
 	var a := _perp(d)
 	var v := 0.0
 	var axis_seed := i0 * 0.37  # irrégularités propres à chaque axe
 	var an := _ring_anim(pidx[0], chain, off, seg_f)
-	var prev := _ring(pts[0], d, a, rad[0], v, col[0], axis_seed, an[0], an[1], NEVER, _flutes(lat, pts[0], pidx[0], d, rad[0]))
+	var prev := _ring(pts[0], d, a, rad[0], v, col[0], axis_seed, an[0], an[1], NEVER,
+			_flutes(lat, pts[0], pidx[0], d, rad[0]) + _buttress(buttress, pts[0], pts[0], rad[0]), wounds)
 	_cap(prev, pts[0] - d * rad[0] * 0.5, false)
 	for m in range(1, pts.size()):
 		d = (pts[m] - pts[m - 1]).normalized()
@@ -335,19 +359,46 @@ func _axis(i0: int, seg_f: PackedFloat32Array, seg_col: PackedColorArray) -> voi
 		v += (pts[m] - pts[m - 1]).length()
 		an = _ring_anim(pidx[m], chain, off, seg_f)
 		var cur := _ring(pts[m], d, a, maxf(rad[m], 0.00025), v, col[m], axis_seed, an[0], an[1], NEVER,
-				_flutes(lat, pts[m], pidx[m], d, rad[m]))
+				_flutes(lat, pts[m], pidx[m], d, rad[m]) + _buttress(buttress, pts[m], pts[0], rad[0]), wounds)
 		_join(prev, cur)
 		prev = cur
-	_cap(prev, pts[-1] + d * maxf(rad[rad.size() - 1], 0.00025) * 0.6, true)
+	if top_cut:
+		_wound_cap(prev, pts[-1], d, a, maxf(rad[rad.size() - 1], 0.00025), v, col[col.size() - 1], an, sim.segs[last])
+	else:
+		_cap(prev, pts[-1] + d * maxf(rad[rad.size() - 1], 0.00025) * 0.6, true)
+
+
+## Coupe en bout d'axe (étape 36) : le bourrelet d'écorce roule sur le bord et avance vers le centre ; au milieu,
+## le bois à nu (clair puis gris), creux si la coupe est concave.
+func _wound_cap(prev: int, c: Vector3, d: Vector3, a: Vector3, r: float, v: float, bark: Color, an: Array, s: TreeSim.Seg) -> void:
+	var f := s.wound_r / maxf(s.wound_full, 0.000001)
+	var wood := Color(0.86, 0.76, 0.56).lerp(Color(0.62, 0.6, 0.56), clampf((t - s.wound_t) / 104.0, 0.0, 1.0))
+	wood.a = 1.0
+	var lip := _ring(c + d * r * 0.05, d, a, r * (1.03 + 0.1 * (1.0 - f)), v, bark, 0.0, an[0], an[1])
+	_join(prev, lip)
+	var edge := _ring(c + d * r * 0.09, d, a, r * maxf(f, 0.05), v, bark, 0.0, an[0], an[1])
+	_join(lip, edge)
+	var face := _ring(c + d * r * 0.07, d, a, r * maxf(f, 0.05) * 0.92, v, wood, 0.0, an[0], an[1])
+	_join(edge, face)
+	_cap(face, c + d * r * (-0.12 if s.wound_concave else 0.04), true)
+
+
+## Côtes du pied du tronc, dans le prolongement des grosses racines ; elles s'effacent sur 4 rayons de hauteur.
+func _buttress(roots: Array, c: Vector3, foot: Vector3, r0: float) -> Array:
+	var out := []
+	var k := 1.0 - (c.y - foot.y) / (4.0 * r0)
+	if k > 0.0:
+		for b in roots:
+			out.append([b[0], b[1] * k * k])
+	return out
 
 
 ## Côtes d'un anneau : une par branche portée plus haut, qui s'efface en descendant (sur 12 rayons de branche).
 func _flutes(lat: Array, c: Vector3, p: float, d: Vector3, r: float) -> Array:
 	var out := []
 	for l in lat:
-		if l[1] <= p:
-			continue
-		var f: float = 1.0 - c.distance_to(l[0]) / (12.0 * l[3])
+		# sous la branche : côte qui s'efface sur 12 rayons ; au-dessus : col de branche, court (étape 36)
+		var f: float = 1.0 - c.distance_to(l[0]) / ((12.0 if l[1] > p else 1.5) * l[3])
 		if f <= 0.0:
 			continue
 		var fd: Vector3 = l[2] - d * d.dot(l[2])
@@ -439,36 +490,6 @@ func _cap(ring: int, tip: Vector3, flip: bool) -> void:
 		idx.append(t0)
 
 
-## Plaie de taille : disque de bois clair cerné d'un bourrelet d'écorce qui se referme avec les cernes.
-func _wound(s: TreeSim.Seg) -> void:
-	var n := s.wound_dir
-	var c := s.end + n * (s.radius * 0.85 if s.wound_side else 0.0)
-	_disc(c, n, s.wound_full * 1.2, Color(0.42, 0.34, 0.27, 1.0))  # bourrelet
-	_disc(c + n * 0.0003, n, s.wound_r, Color(0.86, 0.76, 0.56, 1.0))  # bois à nu
-
-
-## Disque plat (face avant vers n), immobile pendant l'animation.
-func _disc(c: Vector3, n: Vector3, r: float, col: Color) -> void:
-	var a := _perp(n)
-	var b := n.cross(a)
-	var base := verts.size()
-	for k in sides + 1:
-		var ang := TAU * k / sides
-		verts.append(c + (a * cos(ang) + b * sin(ang)) * r if k < sides else c)
-		norms.append(n)
-		uvs.append(Vector2.ZERO)
-		uv2s.append(Vector2(3, 0))
-		cols.append(col)
-		wc0.append_array([-1000.0, 1.0, 1.0, -1.0])
-		wc1.append_array([c.x, c.y, c.z, NEVER])
-		wc2.append_array([c.x, c.y, c.z, 0.0])
-		wc3.append(1.0)
-	for k in sides:
-		idx.append(base + sides)
-		idx.append(base + (k + 1) % sides)
-		idx.append(base + k)
-
-
 ## Racines de surface provisoires, à la taille du tronc (en attendant les racines simulées).
 ## Racines qui dépassent de la terre (étape 23a, RootSim) : chaque racine suit son prolongement le plus gros,
 ## en un tube dont l'épaisseur passe en douceur d'un entre-nœud à l'autre ; elle s'arrête un entre-nœud
@@ -528,7 +549,7 @@ func _perp(d: Vector3) -> Vector3:
 ## a0 = (naissance, durée d'allongement, épaisseur début/fin, séchage), a2 = (départ de la pousse, part de
 ## l'entre-nœud) ; voir shaders/anim.gdshaderinc. a2 nul : l'anneau suit son propre centre.
 func _ring(c: Vector3, d: Vector3, a: Vector3, r: float, v: float, col: Color, axis_seed: float,
-		a0: Vector4, a2: Vector4, vanish := NEVER, flutes := []) -> int:
+		a0: Vector4, a2: Vector4, vanish := NEVER, flutes := [], wounds := []) -> int:
 	if a2 == Vector4.ZERO:
 		a2 = Vector4(c.x, c.y, c.z, 0.0)
 	var ao := _ao(c)
@@ -546,17 +567,41 @@ func _ring(c: Vector3, d: Vector3, a: Vector3, r: float, v: float, col: Color, a
 		# Anneaux irréguliers (bosses, méplats, renflements) qui varient doucement le long du bois ;
 		# plus marqués sur le bois épais, nuls sur les rameaux fins.
 		var amp := minf(0.22, r * 14.0)
-		var bump := 1.0 + amp * (0.45 * sin(2.0 * ang + axis_seed * 7.3 + v * 35.0)
-				+ 0.3 * sin(3.0 * ang + axis_seed * 3.1 - v * 55.0)
-				+ 0.15 * sin(5.0 * ang + axis_seed * 1.7 + v * 90.0)
-				+ 0.25 * sin(v * 22.0 + axis_seed * 5.0))  # renflements le long du bois
+		var bump := 1.0
+		if amp > 0.02:
+			# bruit irrégulier sur un cylindre (périodique autour du bois, ne se répète pas le long) (étape 36)
+			bump += amp * 1.6 * NOISE.get_noise_3d(cos(ang) * 1.3, sin(ang) * 1.3, v / maxf(r * 5.0, 0.002) + axis_seed * 17.0)
 		for f in flutes:
 			bump += f[1] * pow(maxf(0.0, nrm.dot(f[0])), 3.0)
+		var vc := col
+		for w in wounds:
+			var dv: float = (c - w[0]).dot(d)
+			if absf(dv) > w[3] * 1.8:
+				continue
+			var nn: Vector3 = w[1] - d * d.dot(w[1])
+			if nn.length() < 0.2:
+				continue
+			var ex: float = nrm.signed_angle_to(nn.normalized(), d) * r / w[2]
+			var ey: float = dv / w[3]
+			if w[7] > 0.0:  # coupe plate refermée : bosse verticale
+				bump += w[7] / r * 0.25 * maxf(0.0, 1.0 - (ex * ex * 6.0 + ey * ey))
+				continue
+			# l'ouverture se ferme surtout par les côtés : ovale, puis fente (MSU 1972, MSU Extension P2729)
+			var fo: float = w[4]
+			var ox := ex / maxf(fo, 0.02)
+			var oy := ey / maxf(sqrt(fo), 0.05)
+			var eo := sqrt(ox * ox + oy * oy)
+			if eo < 1.0:
+				bump -= (0.3 * w[2] / r * (1.0 - eo * eo)) if w[5] else 0.02  # creux de la pince concave
+				vc = w[6]
+			else:
+				# bourrelet qui roule vers le centre, plus épais à mesure que la plaie se referme
+				bump += w[2] / r * 0.22 * (0.15 + 0.6 * (1.0 - fo)) * maxf(0.0, 1.0 - (eo - 1.0) / 0.7)
 		verts.append(c + lean + nrm * r * bump)
 		norms.append(nrm)
 		uvs.append(Vector2(float(k) / sides, v))
 		uv2s.append(Vector2(cells, 0))
-		cols.append(col)
+		cols.append(vc)
 		wc0.append_array([a0.x, a0.y, a0.z, a0.w])
 		wc1.append_array([c.x, c.y, c.z, vanish])
 		wc2.append_array([a2.x, a2.y, a2.z, a2.w])
@@ -997,3 +1042,11 @@ func _ao(p: Vector3) -> float:
 	if sim.shadow.size() < TreeSim.GX * TreeSim.GY * TreeSim.GZ:
 		return 1.0  # grille pas encore calculée (arbre tout juste chargé)
 	return 0.35 + 0.65 * sim._light(p)
+
+
+static func _make_noise() -> FastNoiseLite:
+	var n := FastNoiseLite.new()
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.seed = 7
+	n.frequency = 1.0
+	return n
