@@ -26,6 +26,10 @@ TEXTURES = {
     "ginkgo": "close-up of ginkgo bark, grey-brown corky interlacing vertical ridges with deep dark furrows",
     "genevrier": "close-up of juniper bark, reddish-brown, peeling in long thin vertical fibrous strips",
     "cedre": "close-up of Atlas cedar bark, dark grey broken into small scaly plates, reddish-brown underneath",
+    # Étape 37 : surfaces de feuilles (le shader n'en garde que le détail, pas la couleur). Pas de ginkgo :
+    # PixelLab y dessine toujours une nervure centrale, que le ginkgo n'a pas.
+    "feuille_orme": "close-up of a Chinese elm leaf surface filling the frame, green blade with dense pinnate veins and slightly puckered texture",
+    "feuille_erable": "extreme macro of the blade of a Japanese maple leaf between its veins, no leaf outline, smooth thin green tissue with a fine net of tiny veins and a few thin straight veins",
     "terre": "bonsai soil seen from above, dark brown granular akadama and pumice particles",
     "gravier": "light grey raked gravel of a Japanese garden seen from above, small rounded pebbles",
 }
@@ -48,12 +52,15 @@ def generate(name: str, key: str) -> Image.Image:
 
 
 def seamless(a: np.ndarray) -> np.ndarray:
-    """Fond l'image avec elle-même décalée d'une demi-largeur : les bords deviennent raccordables."""
+    """Fond l'image avec elle-même décalée d'une demi-largeur, d'abord en largeur puis en hauteur : les bords
+    deviennent raccordables, et la couture de l'image décalée tombe au milieu, là où l'originale est seule.
+    (Un seul poids en croix laissait la couture visible au milieu, près des bords haut et bas.)"""
     n = a.shape[0]
-    t = np.abs(np.linspace(-1.0, 1.0, n))
-    w = np.outer(1.0 - t, 1.0 - t) ** 0.5  # 1 au centre, 0 sur les bords
-    w = w[..., None] if a.ndim == 3 else w
-    return a * w + np.roll(a, (n // 2, n // 2), axis=(0, 1)) * (1.0 - w)
+    w = (1.0 - np.abs(np.linspace(-1.0, 1.0, n))) ** 0.5  # 1 au centre, 0 sur les bords
+    wx = w[None, :, None] if a.ndim == 3 else w[None, :]
+    wy = w[:, None, None] if a.ndim == 3 else w[:, None]
+    a = a * wx + np.roll(a, n // 2, axis=1) * (1.0 - wx)
+    return a * wy + np.roll(a, n // 2, axis=0) * (1.0 - wy)
 
 
 def process(img: Image.Image):

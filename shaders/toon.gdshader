@@ -24,6 +24,11 @@ uniform int pattern = 0;
 uniform bool use_tex = false;
 uniform sampler2D bark_tex : source_color, filter_linear_mipmap, repeat_enable;      // RGB couleur, A rugosité
 uniform sampler2D bark_height : hint_default_white, filter_linear_mipmap, repeat_enable;
+// Étape 37 : détail des feuilles (orme, érable) ; la texture ne donne que le clair-obscur, la couleur reste
+// celle de l'espèce et de la saison.
+uniform bool use_leaf_tex = false;
+uniform sampler2D leaf_tex : source_color, filter_linear_mipmap, repeat_enable;
+const float LEAF_TEX = 0.5;  // une texture couvre la largeur de la feuille (nervure centrale au milieu)
 const float TEX_SIZE = 0.012;  // une répétition de la texture couvre 1,2 cm (3 cm : écailles trop grosses)
 uniform vec3 tone1 : source_color = vec3(0.56, 0.55, 0.5);
 uniform vec3 tone2 : source_color = vec3(0.5, 0.52, 0.42);
@@ -112,6 +117,7 @@ void fragment() {
 	vec3 c = albedo.rgb * COLOR.rgb;
 	float tex_h = -1.0;    // hauteur lue dans la texture (-1 : pas de texture)
 	float tex_r = 0.9;     // rugosité lue dans la texture
+	float leaf_h = -1.0;   // détail de feuille lu dans la texture (-1 : pas de texture)
 	if (pattern == 1 || pattern == 2 || pattern == 4 || pattern == 6 || pattern == 7) {
 		vec3 b = tone1;
 		if (pattern == 1) {
@@ -251,6 +257,12 @@ void fragment() {
 			}
 		}
 		if (realistic) {
+			if (use_leaf_tex) {
+				vec2 tuv = vec2(q.y / LEAF_TEX + 0.5, q.x / LEAF_TEX);
+				float avg = dot(textureLod(leaf_tex, vec2(0.5), 10.0).rgb, vec3(0.333));  // moyenne (dernier mipmap)
+				leaf_h = clamp(dot(texture(leaf_tex, tuv).rgb, vec3(0.333)) / max(avg, 0.01), 0.55, 1.45);
+				c *= leaf_h;
+			}
 			if (vein) {
 				c = mix(c, c * 1.15 + vec3(0.03, 0.03, 0.0), 0.6);  // nervures fines, plus claires
 			}
@@ -274,6 +286,16 @@ void fragment() {
 			c = mix(c, c * vec3(1.08, 1.04, 0.85), v_tint * 0.4);
 			v_spec = leaf_shape == 1 ? 0.15 : (leaf_shape == 2 ? 0.5 : 0.35);
 			ROUGHNESS = leaf_shape == 1 ? 0.8 : 0.5;
+			if (leaf_h >= 0.0) {
+				// relief léger du limbe : nervures en creux (même calcul que l'écorce)
+				float hh = leaf_h * 0.00015;
+				vec3 dpdx = dFdx(VERTEX);
+				vec3 dpdy = dFdy(VERTEX);
+				vec3 r1 = cross(dpdy, NORMAL);
+				vec3 r2 = cross(NORMAL, dpdx);
+				float det = dot(dpdx, r1);
+				NORMAL = normalize(abs(det) * NORMAL - sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2));
+			}
 		} else if (bark || pattern == 3 || pattern == 5) {
 			// relief tiré du motif : les parties sombres (fissures, sillons) sont en creux (Mikkelsen 2010)
 			float depth = bark ? 0.0006 * (1.0 - young_k) : 0.0015;

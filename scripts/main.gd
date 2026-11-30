@@ -223,6 +223,7 @@ func _open(i: int) -> void:
 	var lm := leaves_mi.material_override as ShaderMaterial
 	lm.set_shader_parameter("autumn_color", sim.autumn_color)
 	lm.set_shader_parameter("leaf_shape", sim.leaf_shape)
+	TreeMesh.leaf_texture(lm, sim)
 	_clear_cut()
 	layout = sim.layout
 	anim_t0 = sim.week
