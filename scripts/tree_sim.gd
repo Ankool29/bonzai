@@ -130,7 +130,6 @@ var last_vigor := 0.0         # vigueur moyenne des pousses de la dernière pous
 # Ligature (étape 19) : id -> {need, done, over, at (angle plié par position), raffia, bends: [[axe, angle, position]...]}
 var wires := {}
 var next_wire := 1
-const WIRE_SEGS := 6            # entre-nœuds couverts par un fil
 const WIRE_GRACE := 6           # semaines de pousse après la prise avant que le fil morde
 var _vsum := 0.0
 var _vn := 0
@@ -289,7 +288,7 @@ func step_week() -> void:
 	_wires_week(w)
 
 
-## Pose un fil sur l'entre-nœud i et les suivants de son axe (WIRE_SEGS au plus). Raphia sur les
+## Pose un fil sur l'entre-nœud i et tous les suivants de son axe, jusqu'à la pointe. Raphia sur les
 ## branches de plus de 5 mm. Renvoie un message.
 func add_wire(i: int) -> String:
 	if segs[i].wire > 0:
@@ -303,9 +302,7 @@ func add_wire(i: int) -> String:
 	wires[id] = {"need": (40.0 if pliant else 12.0) * clampf(sqrt(r / 0.0015), 0.7, 3.0), "done": 0.0,
 			"over": 0, "at": {}, "raffia": r > 0.0025, "bends": []}
 	var k := i
-	for n in WIRE_SEGS:
-		if k < 0 or segs[k].dry or segs[k].wire > 0:
-			break
+	while k >= 0 and not segs[k].dry and segs[k].wire == 0:
 		segs[k].wire = id
 		k = segs[k].main_child
 	return "Ligaturée avec raphia (branche épaisse)." if wires[id]["raffia"] else "Ligaturée."
