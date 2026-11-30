@@ -65,6 +65,7 @@ const PINE := {
 	"internode": 0.02,
 	"alpha": 1.6,
 	"apical": 0.62,
+	"dominance": 1.1,      # pin : flèche moins emballée (à 1,2 : 3 m à 10 ans en pot de 8 L, banc étape 39)
 	"max_per_flush": 5,
 	"branch_angle": deg_to_rad(70.0),
 	"phyllotaxy": deg_to_rad(137.5),  # spirale
@@ -119,6 +120,7 @@ const MAPLE := {
 	"internode": 0.02,
 	"alpha": 1.6,
 	"apical": 0.5,         # dominance du haut réduite (étape 18) : houppier plus étalé
+	"dominance": 1.3,      # pousses fortes de l'érable : 30 à 60 cm en vrai (étape 39)
 	"max_per_flush": 4,    # paires de feuilles
 	"preformed": 0,
 	"spur_len": 0.4,
@@ -220,6 +222,7 @@ const JUNIPER := {
 	"internode": 0.008,
 	"alpha": 1.4,
 	"apical": 0.55,
+	"dominance": 1.0,      # genévrier : pousse lente et régulière, pas de pousse forte (étape 39)
 	"max_per_flush": 4,
 	"preformed": 2,
 	"spur_len": 0.6,

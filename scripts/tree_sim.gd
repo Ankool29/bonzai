@@ -69,6 +69,12 @@ var internode := 0.018
 var alpha := 1.6              # vigueur totale = alpha × lumière captée
 var apical := 0.53            # part de vigueur donnée à l'axe principal (λ)
 var max_per_flush := 4        # entre-nœuds max par bourgeon et par poussée
+# Étape 39 : pousses fortes. dominance > 1 : la vigueur va davantage aux branches les mieux placées (contraste entre
+# pousses fortes et rameaux courts) ; neo : nœuds en plus fabriqués par une pousse très vigoureuse (× max_per_flush) ;
+# len_max : entre-nœud le plus long (× internode) sur une pousse forte.
+var dominance := 1.2
+var neo := 1.5
+var len_max := 2.4
 var preformed := 0            # feuilles déjà formées dans le bourgeon (0 : environ une par unité de vigueur)
 var spur_len := 0.8           # longueur relative des entre-nœuds d'un rameau court
 var leaf_area := 1.0          # surface de feuille par nœud (ombre portée, cerne, seuil de dépérissement)
@@ -953,8 +959,8 @@ func _allocate(strength: float) -> void:
 	for s in segs:
 		var qm := segs[s.main_child].light if s.main_child >= 0 else s.q_term
 		var ql := segs[s.lat_child].light if s.lat_child >= 0 else s.q_lat
-		var wm := apical * qm * (s.release if s.main_child < 0 else 1.0)
-		var wl := (1.0 - apical) * ql * s.lat_q * (s.release if s.lat_child < 0 else 1.0)
+		var wm := pow(apical * qm * (s.release if s.main_child < 0 else 1.0), dominance)
+		var wl := pow((1.0 - apical) * ql * s.lat_q * (s.release if s.lat_child < 0 else 1.0), dominance)
 		var tot := wm + wl
 		var vm := s.vigor * wm / tot if tot > 0.0 else 0.0
 		var vl := s.vigor * wl / tot if tot > 0.0 else 0.0
@@ -1006,14 +1012,15 @@ func _shoot(parent_i: int, dir: Vector3, v: float) -> int:
 	_vsum += v
 	_vn += 1
 	var spur := v < 1.0
-	var n := 1 if spur else clampi(int(v + rng.randf()), 1, max_per_flush)
+	var nmax := roundi(max_per_flush * neo)
+	var n := 1 if spur else clampi(int(v + rng.randf()), 1, nmax)
 	if preformed > 0:
-		n = clampi(int(preformed + (0.0 if spur else v) + rng.randf()), 1, max_per_flush)
+		n = clampi(int(preformed + (0.0 if spur else v) + rng.randf()), 1, nmax)
 	# Entre-nœuds selon la vigueur de la pousse : de quelques millimètres sur une pousse faible à plusieurs
 	# centimètres sur une pousse vigoureuse. Plus l'arbre a de pointes (pincement, ramification), plus la vigueur
 	# se partage et plus les entre-nœuds raccourcissent (Bonsai Tonight). Avant : plancher à 0,7, presque atteint
 	# par toutes les pousses d'un bonsaï : le pincement ne pouvait rien raccourcir.
-	var len_v := spur_len if spur else clampf(0.3 + 0.25 * v, 0.4, 1.6)
+	var len_v := spur_len if spur else clampf(0.3 + 0.25 * v, 0.4, len_max)
 	# Étape 28 : à l'ombre, la pousse s'étire et ses feuilles grandissent (étiolement) ; au soleil, c'est
 	# l'inverse. Poussées d'été plus courtes, aux feuilles plus petites ; après un effeuillage, plus encore.
 	var lum := _light(segs[parent_i].end) if shadow.size() == GX * GY * GZ else 0.6

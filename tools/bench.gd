@@ -406,3 +406,5 @@ func _etape38() -> String:
 	b /= maxi(nb, 1)
 	out += "| orme | %.2f (%d) | %.2f (%d) | %d %% |\n" % [a, na, b, nb, roundi((1.0 - b / maxf(a, 0.001)) * 100.0)]
 	return out
+
+
