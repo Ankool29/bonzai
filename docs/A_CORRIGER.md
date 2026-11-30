@@ -28,3 +28,4 @@
 - Étape 33 : âge des premiers cônes du cèdre (20 ans) choisi sans source. Un très grand arbre (12 000 entre-nœuds) dépasse 1,4 million de sommets : à alléger si ça rame (toutes espèces).
 - Corrigé : le fil ne couvrait que 6 entre-nœuds à partir du point choisi ; il va maintenant jusqu'à la pointe de l'axe.
 - Étape 34 (style réaliste) : shaders non compilés au banc, rendu jamais vu ; profondeur du relief et force de l'occlusion à régler à l'œil. Ombres en mode travail : surveiller la chauffe.
+- Étape 35 : écorces PixelLab non vues dans le jeu ; l'orme sort très orangé (plus de cannelle que de gris), à régénérer si besoin avec `tools/textures.py orme`. Terre et gravier restent en motifs calculés.
