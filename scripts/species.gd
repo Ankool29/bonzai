@@ -65,6 +65,7 @@ const PINE := {
 	"internode": 0.02,
 	"alpha": 1.6,
 	"apical": 0.62,
+	"dominance": 1.1,      # pin : flèche moins emballée (à 1,2 : 3 m à 10 ans en pot de 8 L, banc étape 39)
 	"max_per_flush": 5,
 	"branch_angle": deg_to_rad(70.0),
 	"phyllotaxy": deg_to_rad(137.5),  # spirale
