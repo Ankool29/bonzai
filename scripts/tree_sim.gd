@@ -29,6 +29,8 @@ class Seg:
 	var wound_concave := false
 	var wound_dir := Vector3.ZERO
 	var wound_side := false
+	var wound_t := 0.0       # semaine de la coupe (le bois à nu grisaille, étape 36)
+	var scar := 0.0          # coupe plate refermée : rayon de la bosse qui reste (étape 36)
 	var weak := 0            # étés passés trop à l'ombre
 	var lat_q := 1.0         # qualité du bourgeon axillaire (puis vigueur propre du rameau latéral)
 	var release := 1.0       # bonus des bourgeons de ce nœud après une coupe (levée de dominance)
@@ -701,6 +703,7 @@ func prune(i: int, concave := false) -> bool:
 		w.wound_concave = concave
 		w.wound_dir = (cut.end - cut.start).normalized()
 		w.wound_side = w.main_child != i
+		w.wound_t = week
 	var side := segs[j].main_child != i
 	_kill(i)
 	if buds > 0:
@@ -823,6 +826,8 @@ func _end_of_year() -> void:
 				# le bourrelet de cicatrisation avance avec le cerne, deux fois plus vite après la pince concave
 				s.wound_r = maxf(0.0, s.wound_r - (s.radius - old) * (6.0 if s.wound_concave else 3.0) * heal)
 				if s.wound_r == 0.0:
+					if not s.wound_concave:
+						s.scar = maxf(s.scar, s.wound_full)  # une coupe plate laisse une bosse (Bonsai Nut)
 					s.wound_full = 0.0
 	# Les rameaux morts fins tombent d'eux-mêmes au bout d'un an ; le gros bois mort reste.
 	var fell := false
