@@ -30,3 +30,4 @@
 - Étape 34 (style réaliste) : shaders non compilés au banc, rendu jamais vu ; profondeur du relief et force de l'occlusion à régler à l'œil. Ombres en mode travail : surveiller la chauffe.
 - Étape 35 : écorces PixelLab non vues dans le jeu ; l'orme sort très orangé (plus de cannelle que de gris), à régénérer si besoin avec `tools/textures.py orme`. Terre et gravier restent en motifs calculés.
 - Étape 36 : plaies dessinées avec les sommets du tronc (anguleuses sur un tronc fin) ; coupe de la flèche sur une latérale presque dans l'axe : plaie invisible. Corrigé : plaies en disques plats posés sur le tronc.
+- Corrigé : la terre laissait passer 37 % de la lumière (exp(-1)) et rien n'empêchait une pousse d'y entrer : des branches traversaient le pot. Une pousse qui touche la terre (ou descend sous le fond du pot) se relève ; la terre est noire.
