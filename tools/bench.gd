@@ -41,6 +41,7 @@ func _init() -> void:
 	out += _cones()
 	out += _croissance()
 	out += _etape38()
+	out += _diag39()
 	print("=== BANC ===")
 	print(out)
 	quit()
@@ -405,4 +406,49 @@ func _etape38() -> String:
 	a /= maxi(na, 1)
 	b /= maxi(nb, 1)
 	out += "| orme | %.2f (%d) | %.2f (%d) | %d %% |\n" % [a, na, b, nb, roundi((1.0 - b / maxf(a, 0.001)) * 100.0)]
+	return out
+
+
+
+## Diagnostic temporaire (étape 39) : réglage des pousses fortes.
+func _diag39() -> String:
+	var out := "\n| diag 39 | réglage | entre-nœuds 8 ans | hauteur 5 / 8 ans (cm) | Ø 8 ans (mm) | pousses an 5 : moy. / 9e déc. / max (cm) | vigueur moy. | santé |\n|---|---|---|---|---|---|---|---|\n"
+	var sets := [[1.0, 1.0, 1.6], [1.0, 2.0, 2.6], [1.3, 1.0, 1.6], [1.3, 2.0, 2.6], [1.6, 2.0, 2.6], [2.0, 2.5, 3.0]]
+	for sp in [Species.ELM, Species.MAPLE, Species.PINE]:
+		for st in sets:
+			var sim := TreeSim.new()
+			sim.reset(1, sp)
+			sim.dominance = st[0]
+			sim.neo = st[1]
+			sim.len_max = st[2]
+			var h5 := 0.0
+			var stats := ""
+			for y in 8:
+				while sim.week % 52 != 36:
+					sim.step_week()
+				if y == 4:
+					h5 = sim.height()
+					var y0 := floorf(sim.week / 52.0) * 52.0
+					var lens := []
+					for i in sim.segs.size():
+						var s := sim.segs[i]
+						if s.born < y0 or s.dry:
+							continue
+						var p := sim.segs[s.parent] if s.parent >= 0 else null
+						if p == null or p.born < y0 or p.main_child != i:
+							var l := 0.0
+							var k := i
+							while k >= 0 and sim.segs[k].born >= y0:
+								l += (sim.segs[k].end - sim.segs[k].start).length()
+								k = sim.segs[k].main_child
+							lens.append(l)
+					lens.sort()
+					var mean := 0.0
+					for l in lens:
+						mean += l
+					mean /= maxf(lens.size(), 1)
+					stats = "%.1f / %.1f / %.1f" % [mean * 100.0, lens[int(lens.size() * 0.9)] * 100.0, lens[-1] * 100.0]
+				sim.step_week()
+			out += "| %s | γ %.1f, néo %.1f, long %.1f | %d | %d / %d | %.1f | %s | %.2f | %.2f |\n" % [sp["name"], st[0], st[1], st[2], sim.segs.size(),
+					roundi(h5 * 100.0), roundi(sim.height() * 100.0), sim.segs[0].radius * 2000.0, stats, sim.last_vigor, sim.health()]
 	return out
