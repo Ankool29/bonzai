@@ -39,7 +39,6 @@ func _init() -> void:
 	out += _sous_bord()
 	out += _cedre()
 	out += _cones()
-	out += _diag_bas()
 	print("=== BANC ===")
 	print(out)
 	quit()
@@ -296,26 +295,3 @@ func _cones() -> String:
 	print(lines)
 	return out
 
-
-## Diagnostic temporaire : branches sous le niveau du pot.
-func _diag_bas() -> String:
-	var out := "\n| diag bas | graine | an | entre-nœuds | sous -1 cm | dans l'emprise du pot | plus bas (cm) | ombre sous le pot |\n|---|---|---|---|---|---|---|---|\n"
-	for sp in [Species.MAPLE, Species.ELM]:
-		for seed in [1, 2]:
-			var sim := TreeSim.new()
-			sim.reset(seed, sp)
-			for y in 18:
-				for w in 52:
-					sim.step_week()
-				if y % 3 == 2:
-					var nb := 0
-					var inside := 0
-					var low := 0.0
-					for sg in sim.segs:
-						if sg.end.y < -0.01 and not sg.dry:
-							nb += 1
-							low = minf(low, sg.end.y)
-							if absf(sg.end.x) < sim.root.hx and absf(sg.end.z) < sim.root.hz:
-								inside += 1
-					out += "| %s | %d | %d | %d | %d | %d | %.1f | %.2f |\n" % [sp["name"], seed, y + 1, sim.segs.size(), nb, inside, low * 100.0, sim._light(Vector3(0.0, -0.06, 0.0))]
-	return out
