@@ -44,6 +44,7 @@ class Seg:
 	var crack := false       # fêlée en pliant : une chance sur deux de dépérir à la fin de l'été
 	var defol := -1.0        # semaine de l'effeuillage (étape 28), -1 : jamais
 	var kick := false        # bourgeon réveillé par un pincement ou un effeuillage : part à la poussée provoquée
+	var sleep := false       # bourgeon latéral tenu endormi cette année par la dominance apicale (étape 39)
 	var juv := false         # genévrier : pousse en aiguilles juvéniles (née après un stress, étape 31)
 	var cone_m := -1.0       # cèdre : semaine d'apparition du cône mâle de ce rameau court (étape 33)
 	var cone_f := -1.0       # cèdre : semaine d'apparition du cône femelle
@@ -69,12 +70,12 @@ var internode := 0.018
 var alpha := 1.6              # vigueur totale = alpha × lumière captée
 var apical := 0.53            # part de vigueur donnée à l'axe principal (λ)
 var max_per_flush := 4        # entre-nœuds max par bourgeon et par poussée
-# Étape 39 : pousses fortes. dominance > 1 : la vigueur va davantage aux branches les mieux placées (contraste entre
-# pousses fortes et rameaux courts) ; neo : nœuds en plus fabriqués par une pousse très vigoureuse (× max_per_flush) ;
-# len_max : entre-nœud le plus long (× internode) sur une pousse forte.
-var dominance := 1.2
-var neo := 1.5
-var len_max := 2.4
+# Étape 39 (docs/ETAPE39.md). Dominance apicale : part des bourgeons latéraux d'un an tenus endormis au printemps
+# (les mieux placés, en haut de la pousse, partent d'abord) ; forte chez les feuillus décurrents, faible chez les
+# conifères excurrents. Ramification proleptique : un bourgeon latéral ne part pas l'année où il se forme, sauf
+# sur une pousse dont la vigueur dépasse syl (rameau sylleptique, premier entre-nœud long).
+var ad := 0.5
+var syl := 3.0
 var preformed := 0            # feuilles déjà formées dans le bourgeon (0 : environ une par unité de vigueur)
 var spur_len := 0.8           # longueur relative des entre-nœuds d'un rameau court
 var leaf_area := 1.0          # surface de feuille par nœud (ombre portée, cerne, seuil de dépérissement)
@@ -810,6 +811,8 @@ func _end_of_year() -> void:
 			s.lat_bud_age += 52
 			if s.lat_bud_age > bud_life:
 				s.lat_bud = false
+			# les bourgeons du haut de la pousse (lat_q élevé, acrotonie) échappent le plus souvent à la dominance
+			s.sleep = rng.randf() < ad * clampf(1.6 - s.lat_q, 0.0, 1.0)
 	# Épuisement : deux hivers de suite sans réserves et presque sans feuillage, l'arbre meurt.
 	low_years = low_years + 1 if health() < 0.1 and segs[0].light < 0.3 * roots else 0
 	if low_years >= 2:
@@ -959,8 +962,13 @@ func _allocate(strength: float) -> void:
 	for s in segs:
 		var qm := segs[s.main_child].light if s.main_child >= 0 else s.q_term
 		var ql := segs[s.lat_child].light if s.lat_child >= 0 else s.q_lat
-		var wm := pow(apical * qm * (s.release if s.main_child < 0 else 1.0), dominance)
-		var wl := pow((1.0 - apical) * ql * s.lat_q * (s.release if s.lat_child < 0 else 1.0), dominance)
+		var wm := apical * qm * (s.release if s.main_child < 0 else 1.0)
+		var wl := (1.0 - apical) * ql * s.lat_q * (s.release if s.lat_child < 0 else 1.0)
+		if s.lat_child < 0 and s.lat_bud and not (s.release > 1.0 or s.kick or s.forced):
+			# bourgeon de l'année (proleptique, sauf pousse très vigoureuse) ou endormi par la dominance apicale :
+			# il ne part pas, sa part de vigueur reste à l'axe
+			if s.sleep or (s.lat_bud_age == 0 and s.vigor < syl):
+				wl = 0.0
 		var tot := wm + wl
 		var vm := s.vigor * wm / tot if tot > 0.0 else 0.0
 		var vl := s.vigor * wl / tot if tot > 0.0 else 0.0
@@ -1000,7 +1008,8 @@ func _grow() -> void:
 		var dormant := s.lat_bud_age > 52 and s.release <= 1.0
 		if s.lat_bud and not dormant and (s.v_lat >= 1.0 if summer else s.v_lat + rng.randf() >= 1.0):
 			s.lat_bud = false
-			s.lat_child = _shoot(i, s.lat_dir, s.v_lat)
+			var syl_shoot := syl > 0.0 and s.lat_bud_age == 0 and not (s.release > 1.0 or s.kick or s.forced)
+			s.lat_child = _shoot(i, s.lat_dir, s.v_lat, syl_shoot)
 		s.v_term = 0.0
 		s.v_lat = 0.0
 
@@ -1008,19 +1017,18 @@ func _grow() -> void:
 ## Fait pousser une tige depuis le bout du segment parent. Renvoie le premier entre-nœud.
 ## Vigueur < 1 : rameau court (un entre-nœud raccourci). Sinon environ v entre-nœuds (arrondi au hasard),
 ## d'autant plus longs que la pousse est vigoureuse, plus courts au début et à la fin du rameau.
-func _shoot(parent_i: int, dir: Vector3, v: float) -> int:
+func _shoot(parent_i: int, dir: Vector3, v: float, syl_shoot := false) -> int:
 	_vsum += v
 	_vn += 1
 	var spur := v < 1.0
-	var nmax := roundi(max_per_flush * neo)
-	var n := 1 if spur else clampi(int(v + rng.randf()), 1, nmax)
+	var n := 1 if spur else clampi(int(v + rng.randf()), 1, max_per_flush)
 	if preformed > 0:
-		n = clampi(int(preformed + (0.0 if spur else v) + rng.randf()), 1, nmax)
+		n = clampi(int(preformed + (0.0 if spur else v) + rng.randf()), 1, max_per_flush)
 	# Entre-nœuds selon la vigueur de la pousse : de quelques millimètres sur une pousse faible à plusieurs
 	# centimètres sur une pousse vigoureuse. Plus l'arbre a de pointes (pincement, ramification), plus la vigueur
 	# se partage et plus les entre-nœuds raccourcissent (Bonsai Tonight). Avant : plancher à 0,7, presque atteint
 	# par toutes les pousses d'un bonsaï : le pincement ne pouvait rien raccourcir.
-	var len_v := spur_len if spur else clampf(0.3 + 0.25 * v, 0.4, len_max)
+	var len_v := spur_len if spur else clampf(0.3 + 0.25 * v, 0.4, 1.6)
 	# Étape 28 : à l'ombre, la pousse s'étire et ses feuilles grandissent (étiolement) ; au soleil, c'est
 	# l'inverse. Poussées d'été plus courtes, aux feuilles plus petites ; après un effeuillage, plus encore.
 	var lum := _light(segs[parent_i].end) if shadow.size() == GX * GY * GZ else 0.6
@@ -1047,6 +1055,8 @@ func _shoot(parent_i: int, dir: Vector3, v: float) -> int:
 		var profile := 1.0 if spur else 0.45 + 0.75 * sin(PI * (k + 0.5) / n)
 		if opposite and not spur:
 			profile = 0.35 if k == 0 else 0.8 + 0.5 * float(k) / n  # première paire serrée, puis de plus en plus long
+		if syl_shoot and k == 0:
+			profile *= 2.0  # rameau sylleptique : premier entre-nœud long (CIRAD, GreenLab)
 		var step := internode * len_v * profile * rng.randf_range(0.8, 1.2)
 		if _in_ground(p + d * step):
 			d = (d + Vector3.UP * (absf(d.y) + 0.5)).normalized()  # la pousse touche la terre : elle se relève
