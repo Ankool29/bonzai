@@ -236,6 +236,7 @@ void fragment() {
 		// UV.x : 0 au centre du limbe, 1 au bord ; UV2 : position dans le plan de la feuille, base du limbe en 0,
 		// unité = longueur de la feuille, x le long de la nervure centrale, y sur le côté.
 		vec2 q = UV2;
+		vec2 tq = q;  // repère de la texture de détail : celui de la feuille, ou du lobe pour l'érable
 		bool vein = false;
 		if (leaf_shape == 0) {
 			// orme : nervure centrale, 5 paires de nervures secondaires obliques vers le bord
@@ -251,6 +252,8 @@ void fragment() {
 				float gap = spread * 2.0 / (lobes - 1.0);
 				float i = clamp(round((a + spread) / gap), 0.0, lobes - 1.0);
 				vein = abs(a - (-spread + gap * i)) * r < 0.006 && r < 0.27;
+				float la = a - (-spread + gap * i);
+				tq = vec2(r * cos(la), r * sin(la)) * 2.0;  // chaque lobe a sa nervure, comme une petite feuille
 			} else {
 				// ginkgo : fines nervures en éventail, à peine plus sombres
 				vein = abs(fract(a / 0.14 + 0.5) - 0.5) * 0.14 * r < 0.0035 && r > 0.04;
@@ -258,10 +261,10 @@ void fragment() {
 		}
 		if (realistic) {
 			if (use_leaf_tex) {
-				vec2 tuv = vec2(q.y / LEAF_TEX + 0.5, q.x / LEAF_TEX);
+				vec2 tuv = vec2(tq.y / LEAF_TEX + 0.5, tq.x / LEAF_TEX);
 				float avg = dot(textureLod(leaf_tex, vec2(0.5), 10.0).rgb, vec3(0.333));  // moyenne (dernier mipmap)
-				leaf_h = clamp(dot(texture(leaf_tex, tuv).rgb, vec3(0.333)) / max(avg, 0.01), 0.55, 1.45);
-				c *= leaf_h;
+				leaf_h = dot(texture(leaf_tex, tuv).rgb, vec3(0.333)) / max(avg, 0.01);
+				c *= clamp(1.0 + (leaf_h - 1.0) * (leaf_shape == 1 ? 0.35 : 0.5), 0.8, 1.2);  // détail discret
 			}
 			if (vein) {
 				c = mix(c, c * 1.15 + vec3(0.03, 0.03, 0.0), 0.6);  // nervures fines, plus claires
@@ -286,16 +289,6 @@ void fragment() {
 			c = mix(c, c * vec3(1.08, 1.04, 0.85), v_tint * 0.4);
 			v_spec = leaf_shape == 1 ? 0.15 : (leaf_shape == 2 ? 0.5 : 0.35);
 			ROUGHNESS = leaf_shape == 1 ? 0.8 : 0.5;
-			if (leaf_h >= 0.0) {
-				// relief léger du limbe : nervures en creux (même calcul que l'écorce)
-				float hh = leaf_h * 0.00015;
-				vec3 dpdx = dFdx(VERTEX);
-				vec3 dpdy = dFdy(VERTEX);
-				vec3 r1 = cross(dpdy, NORMAL);
-				vec3 r2 = cross(NORMAL, dpdx);
-				float det = dot(dpdx, r1);
-				NORMAL = normalize(abs(det) * NORMAL - sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2));
-			}
 		} else if (bark || pattern == 3 || pattern == 5) {
 			// relief tiré du motif : les parties sombres (fissures, sillons) sont en creux (Mikkelsen 2010)
 			float depth = bark ? 0.0006 * (1.0 - young_k) : 0.0015;
