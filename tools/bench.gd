@@ -298,7 +298,6 @@ func _cones() -> String:
 	return out
 
 
-
 ## Rapport (30/11) : croissance annuelle par espèce, à comparer à la littérature. Pot de 8 L, sans taille.
 ## Mesuré en fin d'été (semaine 36) : hauteur, diamètre au pied, pousses de l'année (longueur moyenne et
 ## 9e décile, en cm), entre-nœud moyen de l'année (mm), santé.
@@ -338,6 +337,9 @@ func _croissance() -> String:
 				out += "| %s | %d | %d | %.1f | %d | %.1f / %.1f | %.1f | %.2f |\n" % [sp["name"], y + 1, roundi(sim.height() * 100.0),
 						sim.segs[0].radius * 2000.0, lens.size(), mean * 100.0, d9 * 100.0, tot / maxf(nodes, 1) * 1000.0, sim.health()]
 			sim.step_week()
+	return out
+
+
 ## Étape 38 : (1) coupe de la flèche en automne (sem. 45) ou en fin d'hiver (sem. 8) : au printemps suivant,
 ## réveil encore actif sur les nœuds sous la coupe, et pousses parties de ces nœuds ; (2) taille des feuilles de la
 ## repousse après effeuillage (feuilles nées pendant les 6 semaines qui suivent) comparée au printemps.
