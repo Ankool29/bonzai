@@ -107,6 +107,9 @@ var debt := 0.0               # coût des gestes faits quand les réserves sont 
 const DEFOL_REGROW := 4       # semaines sans feuilles après un effeuillage
 const GROW_WEEKS := 3.0       # durée d'allongement d'une pousse (écart entre deux poussées)
 const DIEBACK_WEEK := 35      # fin d'été : bilan de lumière des branches
+# Fin du réveil des bourgeons après une coupe (étape 38) : après les poussées de l'année. Une coupe d'automne ou
+# d'hiver fait donc partir les bourgeons au printemps suivant (avant : réveil effacé au 1er janvier).
+const RELEASE_END := 30
 const CONE_WEEK := 33         # cèdre : les cônes apparaissent en fin d'été (étape 33)
 const CONE_AGE := 20          # cèdre : âge des premiers cônes (choix de jeu, pas de source fiable)
 
@@ -281,6 +284,9 @@ func step_week() -> void:
 			s.kick = false  # le réveil ne vaut que pour cette poussée
 	if leaf_shape == 4 and w == CONE_WEEK:
 		_cones()
+	if w == RELEASE_END:
+		for s in segs:
+			s.release = 1.0
 	if w == DIEBACK_WEEK:
 		_dieback()
 	if w == 0:
@@ -786,7 +792,6 @@ func _flush(strength: float) -> void:
 func _end_of_year() -> void:
 	cut_year = 0.0
 	for s in segs:
-		s.release = 1.0
 		s.forced = false
 		if s.wire == 0 and s.mark > 0.0:
 			s.mark = maxf(0.0, s.mark - 0.3)  # les cernes recouvrent peu à peu la marque du fil
@@ -1014,7 +1019,8 @@ func _shoot(parent_i: int, dir: Vector3, v: float) -> int:
 	var lum := _light(segs[parent_i].end) if shadow.size() == GX * GY * GZ else 0.6
 	var season := 1.0 if flush_now >= 1.0 else (0.7 if extra_defol else 0.8)
 	len_v *= (1.25 - 0.35 * lum) * (1.0 if spur else season)
-	var leaf_f := (1.2 - 0.35 * lum) * season
+	# après un effeuillage, nouvelles feuilles 45 % plus petites (36 à 60 % en vrai, Buffalo Bonsai Society)
+	var leaf_f := (1.2 - 0.35 * lum) * season * (0.8 if extra_defol else 1.0)
 	var first := -1
 	var prev := parent_i
 	var d := dir.normalized()

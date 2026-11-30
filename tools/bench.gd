@@ -295,3 +295,56 @@ func _cones() -> String:
 	print(lines)
 	return out
 
+
+
+## Étape 38 : (1) coupe de la flèche en automne (sem. 45) ou en fin d'hiver (sem. 8) : pousses parties au printemps
+## suivant près de la coupe (à moins de 6 cm) ; (2) taille des feuilles de la repousse après effeuillage.
+func _etape38() -> String:
+	var out := "\n| coupe de la flèche (orme, 4e année) | pousses près de la coupe au printemps suivant |\n|---|---|\n"
+	for mode in ["sans coupe", "automne (sem. 45)", "fin d'hiver (sem. 8)"]:
+		var sim := TreeSim.new()
+		sim.reset(1, Species.ELM)
+		var cut_w := 52 * 4 + 45 if mode.begins_with("automne") else 52 * 5 + 8
+		while sim.week < cut_w:
+			sim.step_week()
+		var k := 0  # flèche : axe principal, coupé 6 entre-nœuds sous la pointe
+		var axis := [0]
+		while sim.segs[k].main_child >= 0:
+			k = sim.segs[k].main_child
+			axis.append(k)
+		var i: int = axis[maxi(axis.size() - 7, 1)]
+		var at := sim.segs[sim.segs[i].parent].end
+		if mode != "sans coupe":
+			sim.prune(i)
+		while sim.week < 52 * 5 + 30:
+			sim.step_week()
+		var y0 := 52.0 * 5
+		var n := 0
+		for s in sim.segs:
+			if s.born >= y0 and s.parent >= 0 and sim.segs[s.parent].born < y0 and s.start.distance_to(at) < 0.06:
+				n += 1
+		out += "| %s | %d |\n" % [mode, n]
+	out += "\n| effeuillage (orme, 4e année, sem. 23) | feuilles du printemps | feuilles de la repousse | réduction |\n|---|---|---|---|\n"
+	var sim := TreeSim.new()
+	sim.reset(1, Species.ELM)
+	while sim.week < 52 * 4 + 23:
+		sim.step_week()
+	var defol := sim.week
+	sim.defoliate()
+	while sim.week < 52 * 4 + 34:
+		sim.step_week()
+	var a := 0.0
+	var na := 0
+	var b := 0.0
+	var nb := 0
+	for s in sim.segs:
+		if s.born >= 52 * 4 and s.born < defol:
+			a += s.size_k
+			na += 1
+		elif s.born >= defol:
+			b += s.size_k
+			nb += 1
+	a /= maxi(na, 1)
+	b /= maxi(nb, 1)
+	out += "| orme | %.2f (%d) | %.2f (%d) | %d %% |\n" % [a, na, b, nb, roundi((1.0 - b / maxf(a, 0.001)) * 100.0)]
+	return out
