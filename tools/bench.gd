@@ -39,6 +39,7 @@ func _init() -> void:
 	out += _sous_bord()
 	out += _cedre()
 	out += _cones()
+	out += _etape38()
 	print("=== BANC ===")
 	print(out)
 	quit()
