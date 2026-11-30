@@ -414,8 +414,9 @@ func _etape38() -> String:
 ## Diagnostic temporaire (étape 39) : forme et pousses par espèce et par réglage de dominance apicale.
 func _diag39() -> String:
 	var out := "\n| diag 39 | ad / syl | entre-nœuds 8 ans | haut. / larg. 8 ans (cm) | pointes | pousses an 5 : moy. / 9e déc. / max (cm), nœuds max | sylleptiques an 5 | sommets 8 ans | santé |\n|---|---|---|---|---|---|---|---|---|\n"
-	var runs := [[Species.ELM, -1.0, 0.6], [Species.ELM, -1.0, 0.55], [Species.ELM, -1.0, 0.6, 2], [Species.MAPLE, -1.0, 0.8, 2],
-			[Species.JUNIPER, -1.0, 1.0], [Species.JUNIPER, -1.0, 1.0, 2], [Species.GINKGO, -1.0, 1.0], [Species.PINE, -1.0, 1.0], [Species.CEDAR, -1.0, 1.0]]
+	var runs := []
+	for sp in Species.ALL:
+		runs.append([sp, -1.0, 1.0])
 	for r in runs:
 		var sim := TreeSim.new()
 		sim.reset(r[3] if r.size() > 3 else 1, r[0])
@@ -461,6 +462,11 @@ func _diag39() -> String:
 			w = maxf(w, Vector2(s.end.x, s.end.z).length())
 			if s.term_bud and not s.dry:
 				tips += 1
+		var sil := "SIL %s\n" % r[0]["name"]
+		for sg in sim.segs:
+			if not sg.dry:
+				sil += "SSEG %f %f %f %f %f %f %f\n" % [sg.start.x, sg.start.y, sg.start.z, sg.end.x, sg.end.y, sg.end.z, sg.radius]
+		print(sil)
 		var m := TreeMesh.build(sim, PackedInt32Array(), sim.week, sim.week, true)
 		out += "| %s (α ×%.2f) | %.2f / %.1f | %d | %d / %d | %d | %s | %d | %d k | %.2f |\n" % [r[0]["name"], r[2], sim.ad, sim.syl, sim.segs.size(), roundi(sim.height() * 100.0),
 				roundi(w * 200.0), tips, stats, sylc, TreeMesh.vertex_count(m) / 1000, sim.health()]

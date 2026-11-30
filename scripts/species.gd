@@ -12,7 +12,7 @@ const ELM := {
 	# Pousses de l'année (étape 11) : 3 feuilles déjà formées dans le bourgeon, plus selon la vigueur (jusqu'à 8),
 	# entre-nœuds courts (5 à 15 mm), feuilles plus grandes vers le bout, croissance en zigzag (sympodiale).
 	"internode": 0.010,
-	"alpha": 1.6,
+	"alpha": 0.96,         # étape 39 : la vigueur va aux bourgeons qui partent ; 1,6 donnait 60 % d'entre-nœuds en plus
 	"ad": 0.6,              # dominance apicale (décurrent, étape 39)
 	"syl": 3.0,
 	"apical": 0.5,
@@ -121,7 +121,7 @@ const MAPLE := {
 	"young_color": Color(0.6, 0.25, 0.2),
 	"autumn_color": Color(0.85, 0.2, 0.1),
 	"internode": 0.02,
-	"alpha": 1.6,
+	"alpha": 1.28,         # étape 39 : 1,6 × 0,8 (même raison que l'orme)
 	"ad": 0.6,              # dominance apicale (décurrent, étape 39)
 	"syl": 3.0,
 	"apical": 0.5,         # dominance du haut réduite (étape 18) : houppier plus étalé
