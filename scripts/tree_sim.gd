@@ -1034,7 +1034,10 @@ func _shoot(parent_i: int, dir: Vector3, v: float) -> int:
 		var profile := 1.0 if spur else 0.45 + 0.75 * sin(PI * (k + 0.5) / n)
 		if opposite and not spur:
 			profile = 0.35 if k == 0 else 0.8 + 0.5 * float(k) / n  # première paire serrée, puis de plus en plus long
-		s.end = p + d * internode * len_v * profile * rng.randf_range(0.8, 1.2)
+		var step := internode * len_v * profile * rng.randf_range(0.8, 1.2)
+		if _in_ground(p + d * step):
+			d = (d + Vector3.UP * (absf(d.y) + 0.5)).normalized()  # la pousse touche la terre : elle se relève
+		s.end = p + d * step
 		s.radius = tip_radius
 		s.juv = week < juv_until
 		s.grow_time = GROW_WEEKS / n
@@ -1155,6 +1158,13 @@ func _cell(p: Vector3) -> Vector3i:
 	return Vector3i(floori(p.x / CELL) + GX / 2, floori(p.y / CELL), floori(p.z / CELL) + GZ / 2)
 
 
+## Dans la terre du pot, ou plus bas que le fond du pot (la table) : une pousse ne peut pas y aller.
+func _in_ground(p: Vector3) -> bool:
+	if p.y < root.rim_y - root.depth:
+		return true
+	return absf(p.x) < root.hx and absf(p.z) < root.hz and p.y < root.soil_y - 0.005
+
+
 func _shadow_at(c: Vector3i) -> float:
 	if c.y < 0:
 		return 1.0  # sous la terre : pas de lumière
@@ -1167,7 +1177,9 @@ func _shadow_at(c: Vector3i) -> float:
 ## dense n'est jamais tout à fait noir. Sinon (pin) : l'ombre s'additionne jusqu'au noir.
 func _light(p: Vector3) -> float:
 	var c := _cell(p)
-	if c.y < 0 and not (absf(p.x) < root.hx and absf(p.z) < root.hz and p.y < root.soil_y - 0.005):
+	if _in_ground(p):
+		return 0.0  # dans la terre du pot ou sous le pot : noir (exp(-1) laissait 37 % de lumière)
+	if c.y < 0:
 		c.y = 0  # sous le bord du pot mais à l'air (sur la terre, en cascade à côté du pot) : lumière d'au-dessus
 	if light_exp:
 		return minf(exp(-_shadow_at(c)), 1.0)

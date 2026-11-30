@@ -294,3 +294,4 @@ func _cones() -> String:
 		lines += "KSEG %f %f %f %f %f %f %f %d %f %f %f %f %f %f\n" % [sg.start.x, sg.start.y, sg.start.z, sg.end.x, sg.end.y, sg.end.z, sg.radius, int(sg.dry), sg.born, sg.cone_m, sg.cone_f, sg.lat_dir.x, sg.lat_dir.y, sg.lat_dir.z]
 	print(lines)
 	return out
+
