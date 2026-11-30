@@ -1,6 +1,6 @@
 # Étape 35 : textures PixelLab avec relief, pour le style réaliste
 
-En attente de validation par le joueur.
+Validé par le joueur le 30/11/2026. Fait, à essayer sur le téléphone.
 
 ## Constat
 - Le joueur aime le rendu des textures PixelLab (essai sur l'orme et le pin), mais telles quelles elles ne se
@@ -33,3 +33,14 @@ Pour chaque texture, d'une seule commande :
 
 ## Vérification
 - Planche de contrôle Python avant intégration ; banc (scripts) ; essai sur le téléphone.
+
+## Réalisation
+- `tools/textures.py` : génération PixelLab (clé dans `PIXELLAB_KEY`, jamais dans le dépôt), raccord, couleur sans
+  éclairage, relief, rugosité, planche de contrôle (colonnes : image PixelLab, couleur répétée deux fois, relief,
+  rendu sous deux lumières rasantes).
+- Relief : pas de carte de normales ; le shader tire la pente de la hauteur par dérivées d'écran (comme pour les
+  motifs à l'étape 34), ce qui évite d'ajouter des tangentes aux maillages. Deux fichiers par écorce :
+  `<nom>_couleur.png` (A = rugosité) et `<nom>_relief.png`.
+- Terre et gravier : PixelLab a rendu des surfaces presque unies, sans intérêt ; on garde les motifs calculés.
+- Écorces : les 6 espèces, choisies par espèce comme les motifs (marche aussi avec les anciennes sauvegardes).
+  Une répétition couvre 3 cm ; les rameaux de moins de 3 mm de tour restent lisses, la texture arrive jusqu'à 1 cm.
