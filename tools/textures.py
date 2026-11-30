@@ -29,7 +29,6 @@ TEXTURES = {
     # Étape 37 : surfaces de feuilles (le shader n'en garde que le détail, pas la couleur). Pas de ginkgo :
     # PixelLab y dessine toujours une nervure centrale, que le ginkgo n'a pas.
     "feuille_orme": "close-up of a Chinese elm leaf surface filling the frame, green blade with dense pinnate veins and slightly puckered texture",
-    "feuille_erable": "extreme macro of the blade of a Japanese maple leaf between its veins, no leaf outline, smooth thin green tissue with a fine net of tiny veins and a few thin straight veins",
     "terre": "bonsai soil seen from above, dark brown granular akadama and pumice particles",
     "gravier": "light grey raked gravel of a Japanese garden seen from above, small rounded pebbles",
 }

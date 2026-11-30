@@ -1044,9 +1044,10 @@ func _ao(p: Vector3) -> float:
 	return 0.35 + 0.65 * sim._light(p)
 
 
-## Détail des feuilles en style réaliste (étape 37) : orme et érable seulement.
+## Détail des feuilles en style réaliste (étape 37) : orme et érable (l'érable prend celle de l'orme, posée sur
+## chaque lobe : nervure au milieu, nervures secondaires de part et d'autre).
 static func leaf_texture(mat: ShaderMaterial, s: TreeSim) -> void:
-	var key: String = "" if s.whorl > 0 else (["orme", "erable"][s.leaf_shape] if s.leaf_shape <= 1 else "")
+	var key: String = "orme" if s.whorl == 0 and s.leaf_shape <= 1 else ""
 	var tex := "res://textures/feuille_%s_couleur.png" % key
 	mat.set_shader_parameter("use_leaf_tex", key != "" and ResourceLoader.exists(tex))
 	if key != "" and ResourceLoader.exists(tex):
