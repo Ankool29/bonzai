@@ -54,3 +54,24 @@ les espèces sans recherche préalable : c'était l'inverse de la réalité pour
 - Cible pour l'orme libre en pot de 8 L : pousses fortes de 5 à 8 nœuds (Kuromatsu Bonsai), 9e décile au-delà de
   10 cm, cime plus large que haute en vieillissant.
 - Dessin Python de la silhouette de chaque espèce à 8 ans avant d'envoyer.
+
+## Résultats (banc, 8 ans, graine 1, sans taille)
+![Silhouettes à 8 ans](silhouettes_39.png)
+
+| Espèce | Entre-nœuds | Haut. / larg. (cm) | Sommets |
+|---|---|---|---|
+| Orme | 7 758 | 61 / 82 | 965 k (avant 750 k) |
+| Pin | 2 491 | 154 / 61 | 261 k |
+| Érable | 2 399 | 45 / 35 | 314 k (avant 295 k) |
+| Ginkgo | 1 317 | 75 / 57 | 178 k |
+| Genévrier | 3 733 | 37 / 28 | 235 k |
+| Cèdre | 2 542 | 42 / 29 | 255 k |
+
+- Pin et cèdre coniques, orme plus large que haut : conforme.
+- Pousses de l'orme en 5e année : moyenne 4,0 cm, 9e décile 7,8 cm (avant 3,6), plus longue 16,3 cm, 19 nœuds au plus.
+
+## Limites
+- Cible du 9e décile (> 10 cm) pas atteinte : 7,8 cm.
+- Orme +29 % de sommets à 8 ans : plus de rameaux à dessiner.
+- Érable encore peu étalé (45 × 35 cm).
+- Vigueur de l'orme (×0,6) et de l'érable (×0,8) baissée pour garder le nombre d'entre-nœuds raisonnable.
