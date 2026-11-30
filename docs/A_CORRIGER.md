@@ -27,3 +27,4 @@
 - Étape 32 (cèdre) : réglages trouvés au banc (pas encore essayés dans le jeu). Rosettes allégées à l'étape 33 ; cônes faits ; pas de pointe penchée (l'Atlas a une flèche dressée).
 - Étape 33 : âge des premiers cônes du cèdre (20 ans) choisi sans source. Un très grand arbre (12 000 entre-nœuds) dépasse 1,4 million de sommets : à alléger si ça rame (toutes espèces).
 - Corrigé : le fil ne couvrait que 6 entre-nœuds à partir du point choisi ; il va maintenant jusqu'à la pointe de l'axe.
+- Étape 34 (style réaliste) : shaders non compilés au banc, rendu jamais vu ; profondeur du relief et force de l'occlusion à régler à l'œil. Ombres en mode travail : surveiller la chauffe.

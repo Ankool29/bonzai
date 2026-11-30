@@ -5,8 +5,10 @@
 // 6 = écorce de ginkgo (crêtes et sillons) ; 7 = écorce de genévrier (lanières, étape 31). Étape 27 : motifs revus d'après les descriptions botaniques (docs/ETAPE27.md),
 // prototype numpy : check/ecorce2.py. Écorce : UV.x = fraction du tour, UV.y = longueur (m), UV2.x = cellules de 2,5 mm
 // sur le tour ; couleur de sommet rgb = teinte, a = part de teinte unie (rameau de l'année, bois mort, sélection).
+// Étape 34 : style réaliste (global « realistic ») : éclairage continu, relief de l'écorce et de la terre (bump
+// mapping tiré du motif), occlusion d'après la lumière de la simulation, feuilles translucides et sans contour.
 shader_type spatial;
-render_mode cull_disabled, specular_disabled;
+render_mode cull_disabled;
 
 #include "res://shaders/anim.gdshaderinc"
 
@@ -25,7 +27,12 @@ uniform vec3 fissure : source_color = vec3(0.33, 0.28, 0.24);
 uniform vec3 stones[3];
 uniform int leaf_shape = -1;  // feuilles : 0 orme, 1 érable, 2 ginkgo ; contour et nervures tracés ici (audit, phase 2)  // gravier : x, z, rayon des pierres (coordonnées du monde)
 
+global uniform bool realistic;
 varying vec3 wpos;
+varying float v_ao;     // occlusion : lumière reçue à cet endroit d'après la grille d'ombre de la simulation
+varying float v_tint;   // hasard propre à chaque feuille
+varying float v_leaf;   // 1 : feuille ou aiguille (translucide)
+varying float v_spec;   // brillance du reflet
 varying float young_k;
 varying float dry_k;
 varying float autumn_k;
@@ -75,12 +82,19 @@ void vertex() {
 	young_k = 0.0;
 	dry_k = 0.0;
 	autumn_k = 0.0;
+	v_ao = 1.0;
+	v_tint = 0.5;
+	v_leaf = 0.0;
 	if (anim == 1) {
 		float shown;
 		VERTEX = anim_wood(VERTEX, CUSTOM0, CUSTOM1, CUSTOM2, shown);
 		young_k = 1.0 - clamp((anim_time - CUSTOM0.x) / 52.0, 0.0, 1.0);
 		dry_k = (CUSTOM0.w >= 0.0 && anim_time >= CUSTOM0.w) ? 1.0 : 0.0;
+		v_ao = CUSTOM3.x > 0.0 ? CUSTOM3.x : 1.0;
 	} else if (anim == 2) {
+		v_ao = CUSTOM1.w > 0.0 ? CUSTOM1.w : 1.0;
+		v_tint = h(floor(CUSTOM1.xz * 4000.0) + floor(CUSTOM1.y * 4000.0), 1.0);
+		v_leaf = 1.0;
 		VERTEX = anim_leaf(VERTEX, CUSTOM0, CUSTOM1, CUSTOM2);
 		if (deciduous) {
 			autumn_k = clamp((mod(anim_time, 52.0) - 40.0) / 5.0, 0.0, 1.0);  // jaunit en octobre
@@ -217,22 +231,69 @@ void fragment() {
 				vein = abs(fract(a / 0.14 + 0.5) - 0.5) * 0.14 * r < 0.0035 && r > 0.04;
 			}
 		}
-		if (vein) {
-			c *= leaf_shape == 2 ? 0.88 : 0.75;
-		}
-		if (UV.x > 0.95) {
-			c = vec3(0.08, 0.14, 0.06);  // contour fin à l'encre
+		if (realistic) {
+			if (vein) {
+				c = mix(c, c * 1.15 + vec3(0.03, 0.03, 0.0), 0.6);  // nervures fines, plus claires
+			}
+		} else {
+			if (vein) {
+				c *= leaf_shape == 2 ? 0.88 : 0.75;
+			}
+			if (UV.x > 0.95) {
+				c = vec3(0.08, 0.14, 0.06);  // contour fin à l'encre
+			}
 		}
 	}
-	ALBEDO = c;
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
+	v_spec = 0.0;
+	if (realistic) {
+		bool bark = pattern == 1 || pattern == 2 || pattern == 4 || pattern == 6 || pattern == 7;
+		if (v_leaf > 0.5) {
+			c *= 0.9 + 0.2 * v_tint;  // chaque feuille un peu différente
+			c = mix(c, c * vec3(1.08, 1.04, 0.85), v_tint * 0.4);
+			v_spec = leaf_shape == 1 ? 0.15 : (leaf_shape == 2 ? 0.5 : 0.35);
+			ROUGHNESS = leaf_shape == 1 ? 0.8 : 0.5;
+		} else if (bark || pattern == 3 || pattern == 5) {
+			// relief tiré du motif : les parties sombres (fissures, sillons) sont en creux (Mikkelsen 2010)
+			float depth = bark ? 0.0006 * (1.0 - young_k) : 0.0015;
+			float hh = dot(c, vec3(0.333)) * depth;
+			vec3 dpdx = dFdx(VERTEX);
+			vec3 dpdy = dFdy(VERTEX);
+			vec3 r1 = cross(dpdy, NORMAL);
+			vec3 r2 = cross(NORMAL, dpdx);
+			float det = dot(dpdx, r1);
+			vec3 grad = sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2);
+			NORMAL = normalize(abs(det) * NORMAL - grad);
+			v_spec = bark ? 0.25 * young_k : 0.0;  // le bois jeune brille un peu, la vieille écorce est mate
+			ROUGHNESS = bark ? mix(0.9, 0.6, young_k) : 1.0;
+		} else {
+			v_spec = 0.2;  // pot, pierre
+			ROUGHNESS = 0.7;
+		}
+		AO = v_ao;
+	} else {
+		SPECULAR = 0.0;  // pas de reflet du ciel en cel shading
+	}
+	ALBEDO = c;
 }
 
 void light() {
 	float ndl = dot(NORMAL, LIGHT);
-	float lit = ndl > 0.3 ? 1.0 : (ndl > 0.0 ? 0.55 : 0.0);
-	lit *= ATTENUATION > 0.5 ? 1.0 : 0.0;  // ombre portée : tout ou rien
-	DIFFUSE_LIGHT += lit * LIGHT_COLOR / PI;
+	if (realistic) {
+		float occ = mix(1.0, v_ao, 0.6);  // l'intérieur du houppier reçoit moins de soleil
+		float wrap = v_leaf > 0.5 ? 0.25 : 0.0;
+		DIFFUSE_LIGHT += clamp((ndl + wrap) / (1.0 + wrap), 0.0, 1.0) * ATTENUATION * occ * LIGHT_COLOR / PI;
+		if (v_leaf > 0.5) {
+			// lumière qui traverse la feuille vue à contre-jour, teintée jaune-vert
+			DIFFUSE_LIGHT += clamp(-ndl, 0.0, 1.0) * 0.35 * ATTENUATION * occ * LIGHT_COLOR * vec3(1.0, 1.05, 0.7) / PI;
+		}
+		vec3 hv = normalize(LIGHT + VIEW);
+		SPECULAR_LIGHT += pow(max(dot(NORMAL, hv), 0.0), 40.0) * v_spec * ATTENUATION * occ * LIGHT_COLOR * 0.5;
+	} else {
+		float lit = ndl > 0.3 ? 1.0 : (ndl > 0.0 ? 0.55 : 0.0);
+		lit *= ATTENUATION > 0.5 ? 1.0 : 0.0;  // ombre portée : tout ou rien
+		DIFFUSE_LIGHT += lit * LIGHT_COLOR / PI;
+	}
 }

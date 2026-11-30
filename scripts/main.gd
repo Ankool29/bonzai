@@ -10,6 +10,9 @@ var garden_panel: PanelContainer   # panneau plein écran : nouvel arbre ou remp
 var exhibit := Exhibit.new()       # jardin d'exposition (étape 22)
 var in_garden := false             # vue du jardin ; sinon écran de travail de l'arbre ouvert
 var sun := DirectionalLight3D.new()
+var env := Environment.new()
+var realistic := false  # style réaliste (étape 34), gardé dans user://reglages.cfg
+const SETTINGS := "user://reglages.cfg"
 var max_dist := 2.0                # recul maximal de la caméra
 var press_ms := 0                  # début du toucher (appui long)
 var lifted := -1                   # emplacement de l'arbre soulevé, -1 si aucun
@@ -114,7 +117,6 @@ var pages: Array[HBoxContainer] = []
 func _ready() -> void:
 	ui_scale = get_viewport().get_visible_rect().size.x / 720.0
 	add_child(world)
-	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.93, 0.9, 0.84)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -128,6 +130,10 @@ func _ready() -> void:
 	sun.shadow_enabled = false  # pas d'ombres pendant le travail (chauffe) ; elles serviront à l'exposition
 	sun.directional_shadow_max_distance = 3.0  # ombres nettes sur la petite scène
 	world.add_child(sun)
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS) == OK:
+		realistic = cfg.get_value("affichage", "realiste", false)
+	_apply_style()
 	world.add_child(exhibit)
 	world.add_child(wood_mi)
 	world.add_child(leaves_mi)
@@ -351,6 +357,7 @@ func _build_ui() -> void:
 		pages.append(page)
 	play_btn = _button(pages[0], "Lecture", _toggle_play, "lecture")
 	speed_btn = _button(pages[0], "×1", _next_speed)
+	_button(pages[0], "Style", _toggle_style)
 	for k in 3:
 		var b := _button(pages[1], ["Doigts", "Ciseaux", "Concave"][k], _set_tool.bind(k), ["doigts", "ciseaux", "concave"][k])
 		b.toggle_mode = true
@@ -577,10 +584,56 @@ func _mode() -> void:
 	rock_mi.visible = not in_garden
 	panel.visible = not in_garden
 	gauges.visible = not in_garden
-	sun.shadow_enabled = in_garden  # ombres seulement à l'exposition (chauffe)
+	sun.shadow_enabled = in_garden or realistic  # cel shading : ombres seulement à l'exposition (chauffe)
 	sun.directional_shadow_max_distance = 8.0 if in_garden else 3.0
 	max_dist = 7.0 if in_garden else 2.0
 	cam.near = 0.02 if in_garden else 0.005  # précision de profondeur sur toute la cour
+
+
+## Style réaliste (étape 34) : ciel qui éclaire, rendu filmique, ombres douces même au travail ; le shader
+## change d'éclairage par le réglage global « realistic ».
+func _toggle_style() -> void:
+	realistic = not realistic
+	var cfg := ConfigFile.new()
+	cfg.set_value("affichage", "realiste", realistic)
+	cfg.save(SETTINGS)
+	_apply_style()
+	_mode()
+	_say("Style réaliste." if realistic else "Style dessiné.")
+
+
+func _apply_style() -> void:
+	RenderingServer.global_shader_parameter_set("realistic", realistic)
+	if realistic:
+		var sky_mat := ProceduralSkyMaterial.new()
+		sky_mat.sky_top_color = Color(0.36, 0.55, 0.85)
+		sky_mat.sky_horizon_color = Color(0.78, 0.84, 0.9)
+		sky_mat.ground_horizon_color = Color(0.72, 0.7, 0.64)
+		sky_mat.ground_bottom_color = Color(0.4, 0.36, 0.3)
+		var sky := Sky.new()
+		sky.sky_material = sky_mat
+		env.sky = sky
+		env.background_mode = Environment.BG_SKY
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+		env.ambient_light_energy = 0.9
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+		env.tonemap_mode = Environment.TONE_MAPPER_AGX
+		env.glow_enabled = true
+		env.glow_intensity = 0.3
+		env.glow_hdr_threshold = 1.2
+		sun.light_color = Color(1.0, 0.95, 0.86)
+		sun.light_energy = 2.4
+		sun.light_angular_distance = 1.5  # ombres à bord doux
+	else:
+		env.background_mode = Environment.BG_COLOR
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_energy = 0.55
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
+		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+		env.glow_enabled = false
+		sun.light_color = Color.WHITE
+		sun.light_energy = 1.1
+		sun.light_angular_distance = 0.0
 
 
 func _garden_info() -> void:

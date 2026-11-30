@@ -23,6 +23,8 @@ var t0 := 0.0  # début de période
 var wc0 := PackedFloat32Array()  # CUSTOM0-2 du bois (4 flottants par sommet)
 var wc1 := PackedFloat32Array()
 var wc2 := PackedFloat32Array()
+var wc3 := PackedFloat32Array()  # CUSTOM3 du bois : occlusion (style réaliste, étape 34)
+var cur_ao := 1.0                # occlusion de l'entre-nœud en cours (feuilles, aiguilles)
 var lc0 := PackedFloat32Array()  # CUSTOM0-1 des feuilles
 var lc1 := PackedFloat32Array()
 var lc2 := PackedFloat32Array()
@@ -181,6 +183,7 @@ func _build(highlight: PackedInt32Array, leaves: bool) -> Array:
 		if s.parent < 0 or cont[s.parent] != i or seg_f[s.parent] <= 0.0:
 			_axis(i, seg_f, seg_col)
 		if leaves and not s.dry:
+			cur_ao = _ao(s.end)
 			_foliage(s, weak[i] == 1, marked.has(i))
 			# Rameaux courts : au printemps, un bourgeon latéral dormant du bois de 1 à 5 ans débourre en rosette
 			# de feuilles sans s'allonger (2 feuilles, 1 pour les bourgeons opposés). Purement visuel.
@@ -422,6 +425,7 @@ func _cap(ring: int, tip: Vector3, flip: bool) -> void:
 		wc0.append(wc0[ring * 4 + e])
 		wc1.append(wc1[ring * 4 + e])
 		wc2.append(wc2[ring * 4 + e])
+	wc3.append(wc3[ring])
 	for k in sides:
 		idx.append(ring + k + (1 if flip else 0))
 		idx.append(ring + k + (0 if flip else 1))
@@ -451,6 +455,7 @@ func _disc(c: Vector3, n: Vector3, r: float, col: Color) -> void:
 		wc0.append_array([-1000.0, 1.0, 1.0, -1.0])
 		wc1.append_array([c.x, c.y, c.z, NEVER])
 		wc2.append_array([c.x, c.y, c.z, 0.0])
+		wc3.append(1.0)
 	for k in sides:
 		idx.append(base + sides)
 		idx.append(base + (k + 1) % sides)
@@ -519,6 +524,7 @@ func _ring(c: Vector3, d: Vector3, a: Vector3, r: float, v: float, col: Color, a
 		a0: Vector4, a2: Vector4, vanish := NEVER, flutes := []) -> int:
 	if a2 == Vector4.ZERO:
 		a2 = Vector4(c.x, c.y, c.z, 0.0)
+	var ao := _ao(c)
 	a = (a - d * a.dot(d)).normalized()
 	var b := d.cross(a)
 	# Bois de réaction : sur un bois penché, le cœur est décentré ; plus de bois dessous chez le pin,
@@ -547,6 +553,7 @@ func _ring(c: Vector3, d: Vector3, a: Vector3, r: float, v: float, col: Color, a
 		wc0.append_array([a0.x, a0.y, a0.z, a0.w])
 		wc1.append_array([c.x, c.y, c.z, vanish])
 		wc2.append_array([a2.x, a2.y, a2.z, a2.w])
+		wc3.append(ao)
 	return base
 
 
@@ -628,7 +635,7 @@ func _foliage(s: TreeSim.Seg, weak: bool, selected: bool, turn := 0.0, scale := 
 		col = Color(1.0, 0.35, 0.3)
 	# la feuille grandit ~3 semaines de plus que sa tige ; elle suit la pointe pendant que l'entre-nœud s'allonge
 	la0 = PackedFloat32Array([b, s.grow_time + 3.0 if born < 0.0 else 2.0, fall, 0.0])
-	la1 = PackedFloat32Array([s.end.x, s.end.y, s.end.z, 0.0])
+	la1 = PackedFloat32Array([s.end.x, s.end.y, s.end.z, cur_ao])
 	la2 = PackedFloat32Array([s.start.x, s.start.y, s.start.z, s.grow_time if b == s.born else 0.0])
 	# Feuille d'orme : pétiole de 3 mm au nœud qui se prolonge en nervure centrale (liseré sombre),
 	# limbe ovale le plus large sous le milieu, pointe aiguë, base oblique, bord finement denté, contour fin,
@@ -792,7 +799,7 @@ func _needles(s: TreeSim.Seg, h: float, weak: bool, selected: bool, gone: float)
 					ncols.append(col)
 					# l'aiguille pousse quand la pousse atteint son niveau, depuis sa base
 					nc0.append_array([s.born + s.grow_time * (k + 0.5) / pairs, s.grow_time + 3.0, gone, 0.0])  # s'allonge après la chandelle
-					nc1.append_array([p.x, p.y, p.z, 0.0])
+					nc1.append_array([p.x, p.y, p.z, cur_ao])
 
 
 ## Genévrier (étape 31) : au bout de chaque entre-nœud feuillé, un cordon d'écailles et deux petits cordons
@@ -893,7 +900,7 @@ func _cone(p: Vector3, l: float, r: float, prof: Array, col: Color, born: float,
 				nverts.append(v)
 				ncols.append(c)
 				nc0.append_array([born, 2.0, gone, 0.0])
-				nc1.append_array([p.x, p.y, p.z, 0.0])
+				nc1.append_array([p.x, p.y, p.z, cur_ao])
 
 
 ## Ruban croisé (deux quadrilatères à angle droit) de p0 à p1, de largeur w0 à w1, couleur c0 à c1.
@@ -912,7 +919,7 @@ func _ribbon(p0: Vector3, p1: Vector3, w0: float, w1: float, c0: Color, c1: Colo
 			nverts.append(q[k])
 			ncols.append(c0 if k < 2 else c1)
 			nc0.append_array([born, 3.0, gone, 0.0])
-			nc1.append_array([p0.x, p0.y, p0.z, 0.0])
+			nc1.append_array([p0.x, p0.y, p0.z, cur_ao])
 
 
 func _wood_mesh() -> ArrayMesh:
@@ -927,7 +934,7 @@ func _wood_mesh() -> ArrayMesh:
 	arr[Mesh.ARRAY_TEX_UV2] = uv2s
 	arr[Mesh.ARRAY_COLOR] = cols
 	arr[Mesh.ARRAY_INDEX] = idx
-	var flags := _custom(arr, [wc0, wc1, wc2])
+	var flags := _custom(arr, [wc0, wc1, wc2, wc3])
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, flags)
 	return mesh
 
@@ -967,9 +974,19 @@ func _needle_mesh() -> ArrayMesh:
 
 ## Canaux CUSTOM0-2 en 4 flottants par sommet (dates d'animation). Renvoie les drapeaux de format.
 func _custom(arr: Array, chans: Array) -> int:
-	var shifts := [Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT, Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT, Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT]
+	var shifts := [Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT, Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT, Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT, Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT]
 	var flags := 0
+	var n: int = arr[Mesh.ARRAY_VERTEX].size()
 	for q in chans.size():
 		arr[Mesh.ARRAY_CUSTOM0 + q] = chans[q]
-		flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << shifts[q]
+		# un seul nombre par sommet (occlusion) ou quatre
+		flags |= (Mesh.ARRAY_CUSTOM_R_FLOAT if chans[q].size() == n else Mesh.ARRAY_CUSTOM_RGBA_FLOAT) << shifts[q]
 	return flags
+
+
+## Occlusion au point p (style réaliste, étape 34) : lumière que la grille d'ombre de la simulation donne à cet
+## endroit, de 0,35 (cœur du houppier) à 1 (plein soleil).
+func _ao(p: Vector3) -> float:
+	if sim.shadow.size() < TreeSim.GX * TreeSim.GY * TreeSim.GZ:
+		return 1.0  # grille pas encore calculée (arbre tout juste chargé)
+	return 0.35 + 0.65 * sim._light(p)
