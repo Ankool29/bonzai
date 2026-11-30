@@ -298,10 +298,11 @@ func _cones() -> String:
 
 
 
-## Étape 38 : (1) coupe de la flèche en automne (sem. 45) ou en fin d'hiver (sem. 8) : pousses parties au printemps
-## suivant près de la coupe (à moins de 6 cm) ; (2) taille des feuilles de la repousse après effeuillage.
+## Étape 38 : (1) coupe de la flèche en automne (sem. 45) ou en fin d'hiver (sem. 8) : au printemps suivant,
+## réveil encore actif sur les nœuds sous la coupe, et pousses parties de ces nœuds ; (2) taille des feuilles de la
+## repousse après effeuillage (feuilles nées pendant les 6 semaines qui suivent) comparée au printemps.
 func _etape38() -> String:
-	var out := "\n| coupe de la flèche (orme, 4e année) | pousses près de la coupe au printemps suivant |\n|---|---|\n"
+	var out := "\n| coupe de la flèche (orme, 4e année) | nœuds sous la coupe encore réveillés en sem. 13 | pousses parties de ces nœuds au printemps |\n|---|---|---|\n"
 	for mode in ["sans coupe", "automne (sem. 45)", "fin d'hiver (sem. 8)"]:
 		var sim := TreeSim.new()
 		sim.reset(1, Species.ELM)
@@ -314,17 +315,31 @@ func _etape38() -> String:
 			k = sim.segs[k].main_child
 			axis.append(k)
 		var i: int = axis[maxi(axis.size() - 7, 1)]
-		var at := sim.segs[sim.segs[i].parent].end
+		var nodes: Array[Vector3] = []
+		var j := sim.segs[i].parent
+		for q in TreeSim.new().release_nodes:
+			if j < 0:
+				break
+			nodes.append(sim.segs[j].end)
+			j = sim.segs[j].parent
 		if mode != "sans coupe":
 			sim.prune(i)
+		while sim.week < 52 * 5 + 13:
+			sim.step_week()
+		var awake := 0
+		for s in sim.segs:
+			for p in nodes:
+				if s.end.distance_to(p) < 0.0001 and s.release > 1.0:
+					awake += 1
 		while sim.week < 52 * 5 + 30:
 			sim.step_week()
-		var y0 := 52.0 * 5
 		var n := 0
 		for s in sim.segs:
-			if s.born >= y0 and s.parent >= 0 and sim.segs[s.parent].born < y0 and s.start.distance_to(at) < 0.06:
-				n += 1
-		out += "| %s | %d |\n" % [mode, n]
+			if s.born >= 52 * 5 and s.parent >= 0 and sim.segs[s.parent].born < 52 * 5:
+				for p in nodes:
+					if sim.segs[s.parent].end.distance_to(p) < 0.0001:
+						n += 1
+		out += "| %s | %d / %d | %d |\n" % [mode, awake, nodes.size(), n]
 	out += "\n| effeuillage (orme, 4e année, sem. 23) | feuilles du printemps | feuilles de la repousse | réduction |\n|---|---|---|---|\n"
 	var sim := TreeSim.new()
 	sim.reset(1, Species.ELM)
@@ -339,10 +354,10 @@ func _etape38() -> String:
 	var b := 0.0
 	var nb := 0
 	for s in sim.segs:
-		if s.born >= 52 * 4 and s.born < defol:
+		if s.born >= 52 * 4 + 14 and s.born < 52 * 4 + 21:
 			a += s.size_k
 			na += 1
-		elif s.born >= defol:
+		elif s.born >= defol and s.born < defol + 6:
 			b += s.size_k
 			nb += 1
 	a /= maxi(na, 1)
