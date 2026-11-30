@@ -1,6 +1,6 @@
 # Étape 40 : soleil de côté, pot tourné automatiquement par défaut
 
-En attente de validation par le joueur.
+Validé par le joueur.
 
 ## Botanique et pratique (sources)
 - Le soleil direct vient du côté de l'équateur (du sud en France). Il fait pousser plus vite le côté exposé,
@@ -43,3 +43,21 @@ En attente de validation par le joueur.
   - avec la face avant au soleil, il faut plus de bois et de pointes du côté du soleil que de l'autre, et un centre
     de la cime décalé vers le soleil. On mesure ces deux écarts.
 - Dessin Python vu de dessus (auto et bloqué) avant d'envoyer.
+
+## Résultats (banc, 6 ans, graine 1, sans taille)
+![Pointes vues de dessus](orientation_40.png)
+
+| | Bois avant / arrière (cm³) | Pointes avant / arrière | Centre des pointes (cm vers l'avant) |
+|---|---|---|---|
+| Orme, auto | 21 / 53 | 216 / 307 | -4,7 |
+| Orme, avant au soleil | 50 / 24 | 528 / 102 | +13,2 |
+| Pin, auto | 58 / 10 | 89 / 50 | +1,8 |
+| Pin, avant au soleil | 55 / 8 | 105 / 21 | +4,6 |
+
+- La cime se décale nettement vers le soleil. L'effet est fort chez l'orme et plus faible chez le pin, plus
+  compact et dont l'ombre est moins progressive.
+- En auto, le calcul est exactement celui d'avant : décalage nul.
+
+## Limites
+- Le soleil ne bouge pas au fil de la journée ni des saisons : une seule direction, à 55°.
+- Le côté au soleil ne sèche pas plus vite (pas encore d'arrosage).
