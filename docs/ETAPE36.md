@@ -1,6 +1,6 @@
 # Étape 36 : irrégularités du tronc et grosses coupes
 
-En attente de validation par le joueur.
+Validé par le joueur le 30/11/2026. Fait, à essayer sur le téléphone.
 
 ## Constat
 - Tronc : section à 12 faces (anguleux sur un tronc épais) ; irrégularités faites de sinus réguliers, qui se voient
@@ -44,3 +44,13 @@ En attente de validation par le joueur.
 - Banc : temps de dessin et sommets avant / après (plus de faces sur le bois épais).
 - Dessin Python d'un tronçon de tronc avec une plaie à quatre âges (fraîche, à moitié, fente, fermée), en coupe
   concave et plate, avant d'envoyer.
+
+## Résultats
+- Banc : scripts sans erreur. Orme de 8 ans : 740 000 → 748 000 sommets (+1 %), dessin 1,89 → 1,81 s (le bruit
+  ne sert que sur le bois de plus de 1,5 mm ; les sinus calculés partout sont retirés).
+- Simulation : seulement deux champs notés (semaine de la coupe, bosse d'une coupe plate refermée).
+- Dessin de la plaie à quatre âges, concave et plate (mêmes formules que le jeu) : `docs/plaies_36.png`. Dans le
+  jeu, la plaie est dessinée avec les sommets du tronc (24 faces sur un tronc de 13 mm, soit 1,7 mm par face) :
+  plus anguleuse que sur ce dessin.
+- Une coupe de la flèche sur une branche latérale (la branche devient le tronc) n'est dessinée que si l'axe tourne
+  assez (plus de 12° environ) ; sinon la plaie ne se voit pas.
