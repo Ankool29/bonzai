@@ -1,6 +1,6 @@
 # Étape 34 : essai d'un style très réaliste
 
-En attente de validation par le joueur.
+Validé par le joueur le 30/11/2026. Fait, à essayer sur le téléphone.
 
 ## Principe
 - C'est un essai : un bouton « Style » passe du style actuel (cel shading, contours) au style réaliste et
@@ -33,3 +33,16 @@ En attente de validation par le joueur.
 
 ## Après l'essai
 - Si le style te plaît, on le garde (et on décide si le style actuel reste en option) ; sinon on retire le bouton.
+
+## Réalisation
+- Réglage global de shader `realistic` (project.godot, `[shader_globals]`), changé par le bouton « Style » de
+  l'onglet du temps et gardé dans `user://reglages.cfg`.
+- `toon.gdshader` : `light()` continu (enveloppe douce pour les feuilles, translucidité à contre-jour, reflet de
+  Blinn), relief par dérivées d'écran sur l'écorce (0,6 mm, nul sur le bois de l'année), la terre et le gravier,
+  occlusion `AO`, teinte propre à chaque feuille, nervures claires et sans contour.
+- Occlusion : `TreeMesh._ao` lit la grille d'ombre de la simulation (0,35 au cœur du houppier, 1 en plein soleil) :
+  CUSTOM3 du bois (un nombre par sommet), CUSTOM1.w des feuilles et des aiguilles.
+- `outline.gdshader` : contour réduit à rien en style réaliste.
+- Environnement : ciel procédural (lumière ambiante et reflets), tonemap AgX, léger halo, soleil plus fort et
+  chaud, ombres à bord doux, ombres aussi en mode travail.
+- Banc : scripts sans erreur, mêmes sommets qu'avant. Les shaders ne sont pas compilés par le banc (sans écran).
