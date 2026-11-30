@@ -72,9 +72,9 @@ var max_per_flush := 4        # entre-nœuds max par bourgeon et par poussée
 # Étape 39 : pousses fortes. dominance > 1 : la vigueur va davantage aux branches les mieux placées (contraste entre
 # pousses fortes et rameaux courts) ; neo : nœuds en plus fabriqués par une pousse très vigoureuse (× max_per_flush) ;
 # len_max : entre-nœud le plus long (× internode) sur une pousse forte.
-var dominance := 1.0
-var neo := 1.0
-var len_max := 1.6
+var dominance := 1.2
+var neo := 1.5
+var len_max := 2.4
 var preformed := 0            # feuilles déjà formées dans le bourgeon (0 : environ une par unité de vigueur)
 var spur_len := 0.8           # longueur relative des entre-nœuds d'un rameau court
 var leaf_area := 1.0          # surface de feuille par nœud (ombre portée, cerne, seuil de dépérissement)
