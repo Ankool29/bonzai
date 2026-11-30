@@ -41,6 +41,7 @@ func _init() -> void:
 	out += _cones()
 	out += _croissance()
 	out += _etape38()
+	out += _diag39()
 	print("=== BANC ===")
 	print(out)
 	quit()
@@ -408,3 +409,58 @@ func _etape38() -> String:
 	return out
 
 
+
+
+## Diagnostic temporaire (étape 39) : forme et pousses par espèce et par réglage de dominance apicale.
+func _diag39() -> String:
+	var out := "\n| diag 39 | ad / syl | entre-nœuds 8 ans | haut. / larg. 8 ans (cm) | pointes | pousses an 5 : moy. / 9e déc. / max (cm), nœuds max | sylleptiques an 5 | sommets 8 ans | santé |\n|---|---|---|---|---|---|---|---|---|\n"
+	var runs := [[Species.ELM, -1.0], [Species.ELM, 0.3], [Species.ELM, 0.85], [Species.MAPLE, -1.0], [Species.MAPLE, 0.3], [Species.MAPLE, 0.85],
+			[Species.GINKGO, -1.0], [Species.PINE, -1.0], [Species.CEDAR, -1.0], [Species.JUNIPER, -1.0]]
+	for r in runs:
+		var sim := TreeSim.new()
+		sim.reset(1, r[0])
+		if r[1] >= 0.0:
+			sim.ad = r[1]
+		var stats := ""
+		var sylc := 0
+		for y in 8:
+			while sim.week % 52 != 36:
+				sim.step_week()
+			if y == 4:
+				var y0 := floorf(sim.week / 52.0) * 52.0
+				var lens := []
+				var nmax := 0
+				for i in sim.segs.size():
+					var s := sim.segs[i]
+					if s.born < y0 or s.dry:
+						continue
+					var p := sim.segs[s.parent] if s.parent >= 0 else null
+					if p == null or p.born < y0 or p.main_child != i:
+						if p != null and p.born >= y0:
+							sylc += 1  # rameau né sur une pousse de l'année
+						var l := 0.0
+						var k := i
+						var nk := 0
+						while k >= 0 and sim.segs[k].born >= y0:
+							l += (sim.segs[k].end - sim.segs[k].start).length()
+							k = sim.segs[k].main_child
+							nk += 1
+						nmax = maxi(nmax, nk)
+						lens.append(l)
+				lens.sort()
+				var mean := 0.0
+				for l in lens:
+					mean += l
+				mean /= maxf(lens.size(), 1)
+				stats = "%.1f / %.1f / %.1f, %d" % [mean * 100.0, lens[int(lens.size() * 0.9)] * 100.0, lens[-1] * 100.0, nmax]
+			sim.step_week()
+		var w := 0.0
+		var tips := 0
+		for s in sim.segs:
+			w = maxf(w, Vector2(s.end.x, s.end.z).length())
+			if s.term_bud and not s.dry:
+				tips += 1
+		var m := TreeMesh.build(sim, PackedInt32Array(), sim.week, sim.week, true)
+		out += "| %s | %.2f / %.1f | %d | %d / %d | %d | %s | %d | %d k | %.2f |\n" % [r[0]["name"], sim.ad, sim.syl, sim.segs.size(), roundi(sim.height() * 100.0),
+				roundi(w * 200.0), tips, stats, sylc, TreeMesh.vertex_count(m) / 1000, sim.health()]
+	return out

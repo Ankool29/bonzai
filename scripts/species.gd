@@ -13,6 +13,8 @@ const ELM := {
 	# entre-nœuds courts (5 à 15 mm), feuilles plus grandes vers le bout, croissance en zigzag (sympodiale).
 	"internode": 0.010,
 	"alpha": 1.6,
+	"ad": 0.6,              # dominance apicale (décurrent, étape 39)
+	"syl": 3.0,
 	"apical": 0.5,
 	"max_per_flush": 8,
 	"preformed": 3,
@@ -64,8 +66,9 @@ const PINE := {
 	"bark_colors": [Color(0.38, 0.33, 0.31), Color(0.45, 0.4, 0.37), Color(0.4, 0.34, 0.3), Color(0.36, 0.18, 0.12)],
 	"internode": 0.02,
 	"alpha": 1.6,
+	"ad": 0.1,              # dominance apicale (excurrent ; couronnes de bourgeons au printemps suivant, étape 39)
+	"syl": 99.0,
 	"apical": 0.62,
-	"dominance": 1.1,      # pin : flèche moins emballée (à 1,2 : 3 m à 10 ans en pot de 8 L, banc étape 39)
 	"max_per_flush": 5,
 	"branch_angle": deg_to_rad(70.0),
 	"phyllotaxy": deg_to_rad(137.5),  # spirale
@@ -119,8 +122,9 @@ const MAPLE := {
 	"autumn_color": Color(0.85, 0.2, 0.1),
 	"internode": 0.02,
 	"alpha": 1.6,
+	"ad": 0.6,              # dominance apicale (décurrent, étape 39)
+	"syl": 3.0,
 	"apical": 0.5,         # dominance du haut réduite (étape 18) : houppier plus étalé
-	"dominance": 1.3,      # pousses fortes de l'érable : 30 à 60 cm en vrai (étape 39)
 	"max_per_flush": 4,    # paires de feuilles
 	"preformed": 0,
 	"spur_len": 0.4,
@@ -170,6 +174,8 @@ const GINKGO := {
 	"foliage_size": 0.03,
 	"internode": 0.025,    # pousse longue : feuilles espacées
 	"alpha": 1.4,          # pousse lente (environ la moitié de la hauteur de l'orme à 6 ans, au portage)
+	"ad": 0.6,              # dominance apicale (décurrent en vieillissant, étape 39)
+	"syl": 3.0,
 	"apical": 0.55,
 	"max_per_flush": 4,
 	"preformed": 0,
@@ -221,8 +227,9 @@ const JUNIPER := {
 	"foliage_size": 0.008,  # cordons d'écailles
 	"internode": 0.008,
 	"alpha": 1.4,
+	"ad": 0.1,              # dominance apicale (pousse continue, rameaux de l'année, étape 39)
+	"syl": 0.0,
 	"apical": 0.55,
-	"dominance": 1.0,      # genévrier : pousse lente et régulière, pas de pousse forte (étape 39)
 	"max_per_flush": 4,
 	"preformed": 2,
 	"spur_len": 0.6,
@@ -274,6 +281,8 @@ const CEDAR := {
 	"foliage_size": 0.015,  # aiguilles (2-2,5 cm en nature, plus courtes en pot)
 	"internode": 0.01,
 	"alpha": 1.6,
+	"ad": 0.2,              # dominance apicale (excurrent, étape 39)
+	"syl": 3.0,
 	"apical": 0.6,
 	"max_per_flush": 6,
 	"preformed": 3,
