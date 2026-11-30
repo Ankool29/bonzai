@@ -39,6 +39,7 @@ func _init() -> void:
 	out += _sous_bord()
 	out += _cedre()
 	out += _cones()
+	out += _croissance()
 	out += _etape38()
 	print("=== BANC ===")
 	print(out)
@@ -298,6 +299,45 @@ func _cones() -> String:
 
 
 
+## Rapport (30/11) : croissance annuelle par espèce, à comparer à la littérature. Pot de 8 L, sans taille.
+## Mesuré en fin d'été (semaine 36) : hauteur, diamètre au pied, pousses de l'année (longueur moyenne et
+## 9e décile, en cm), entre-nœud moyen de l'année (mm), santé.
+func _croissance() -> String:
+	var out := "\n| croissance | an | hauteur (cm) | Ø pied (mm) | pousses de l'année | longueur moy. / 9e déc. (cm) | entre-nœud (mm) | santé |\n|---|---|---|---|---|---|---|---|\n"
+	for sp in Species.ALL:
+		var sim := TreeSim.new()
+		sim.reset(1, sp)
+		for y in 10:
+			while sim.week % 52 != 36:
+				sim.step_week()
+			if y in [0, 1, 2, 4, 6, 9]:
+				var y0 := floorf(sim.week / 52.0) * 52.0
+				var lens := []
+				var nodes := 0
+				var tot := 0.0
+				for i in sim.segs.size():
+					var s := sim.segs[i]
+					if s.born < y0 or s.dry:
+						continue
+					nodes += 1
+					tot += (s.end - s.start).length()
+					var p := sim.segs[s.parent] if s.parent >= 0 else null
+					if p == null or p.born < y0 or p.main_child != i:  # début d'une pousse de l'année
+						var l := 0.0
+						var k := i
+						while k >= 0 and sim.segs[k].born >= y0:
+							l += (sim.segs[k].end - sim.segs[k].start).length()
+							k = sim.segs[k].main_child
+						lens.append(l)
+				lens.sort()
+				var mean := 0.0
+				for l in lens:
+					mean += l
+				mean /= maxf(lens.size(), 1)
+				var d9: float = lens[int(lens.size() * 0.9)] if lens.size() > 0 else 0.0
+				out += "| %s | %d | %d | %.1f | %d | %.1f / %.1f | %.1f | %.2f |\n" % [sp["name"], y + 1, roundi(sim.height() * 100.0),
+						sim.segs[0].radius * 2000.0, lens.size(), mean * 100.0, d9 * 100.0, tot / maxf(nodes, 1) * 1000.0, sim.health()]
+			sim.step_week()
 ## Étape 38 : (1) coupe de la flèche en automne (sem. 45) ou en fin d'hiver (sem. 8) : au printemps suivant,
 ## réveil encore actif sur les nœuds sous la coupe, et pousses parties de ces nœuds ; (2) taille des feuilles de la
 ## repousse après effeuillage (feuilles nées pendant les 6 semaines qui suivent) comparée au printemps.
