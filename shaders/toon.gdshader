@@ -20,6 +20,11 @@ uniform vec3 autumn_color : source_color = vec3(0.82, 0.6, 0.2);
 
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform int pattern = 0;
+// Étape 35 : écorce en texture (PixelLab traitée par tools/textures.py), style réaliste seulement.
+uniform bool use_tex = false;
+uniform sampler2D bark_tex : source_color, filter_linear_mipmap, repeat_enable;      // RGB couleur, A rugosité
+uniform sampler2D bark_height : hint_default_white, filter_linear_mipmap, repeat_enable;
+const float TEX_SIZE = 0.03;  // une répétition de la texture couvre 3 cm
 uniform vec3 tone1 : source_color = vec3(0.56, 0.55, 0.5);
 uniform vec3 tone2 : source_color = vec3(0.5, 0.52, 0.42);
 uniform vec3 tone3 : source_color = vec3(0.72, 0.5, 0.3);
@@ -105,6 +110,8 @@ void vertex() {
 
 void fragment() {
 	vec3 c = albedo.rgb * COLOR.rgb;
+	float tex_h = -1.0;    // hauteur lue dans la texture (-1 : pas de texture)
+	float tex_r = 0.9;     // rugosité lue dans la texture
 	if (pattern == 1 || pattern == 2 || pattern == 4 || pattern == 6 || pattern == 7) {
 		vec3 b = tone1;
 		if (pattern == 1) {
@@ -192,6 +199,18 @@ void fragment() {
 				b = tone2;
 			}
 		}
+		if (realistic && use_tex) {
+			// nombre entier de répétitions autour du bois (pas de couture), à l'échelle réelle le long du bois ;
+			// les rameaux fins gardent le bois lisse calculé
+			float circ = UV2.x * 0.0025;
+			float reps = max(round(circ / TEX_SIZE), 1.0);
+			vec2 tuv = vec2(UV.x * reps, UV.y / (circ / reps));
+			vec4 tc = texture(bark_tex, tuv);
+			float k = smoothstep(4.0, 12.0, UV2.x);
+			b = mix(b, tc.rgb, k);
+			tex_h = mix(0.5, texture(bark_height, tuv).r, k);
+			tex_r = tc.a;
+		}
 		b = mix(b, young_color, young_k * 0.35);
 		b = mix(b, dry_color, dry_k * 0.7);
 		c = mix(b, COLOR.rgb, COLOR.a);
@@ -258,7 +277,7 @@ void fragment() {
 		} else if (bark || pattern == 3 || pattern == 5) {
 			// relief tiré du motif : les parties sombres (fissures, sillons) sont en creux (Mikkelsen 2010)
 			float depth = bark ? 0.0006 * (1.0 - young_k) : 0.0015;
-			float hh = dot(c, vec3(0.333)) * depth;
+			float hh = (tex_h >= 0.0 ? tex_h : dot(c, vec3(0.333))) * depth;
 			vec3 dpdx = dFdx(VERTEX);
 			vec3 dpdy = dFdy(VERTEX);
 			vec3 r1 = cross(dpdy, NORMAL);
@@ -267,7 +286,7 @@ void fragment() {
 			vec3 grad = sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2);
 			NORMAL = normalize(abs(det) * NORMAL - grad);
 			v_spec = bark ? 0.25 * young_k : 0.0;  // le bois jeune brille un peu, la vieille écorce est mate
-			ROUGHNESS = bark ? mix(0.9, 0.6, young_k) : 1.0;
+			ROUGHNESS = bark ? mix(tex_h >= 0.0 ? tex_r : 0.9, 0.6, young_k) : 1.0;
 		} else {
 			v_spec = 0.2;  // pot, pierre
 			ROUGHNESS = 0.7;

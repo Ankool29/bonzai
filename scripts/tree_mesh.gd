@@ -138,6 +138,13 @@ static func bark_material(s: TreeSim) -> ShaderMaterial:
 	for k in 4:
 		mat.set_shader_parameter(["tone1", "tone2", "tone3", "fissure"][k], s.bark_colors[k])
 	mat.set_shader_parameter("young_color", s.young_color)
+	# écorce en texture, style réaliste (étape 35) ; espèce reconnue comme pour le motif (vieilles sauvegardes)
+	var key: String = "pin" if s.whorl > 0 else ["orme", "erable", "ginkgo", "genevrier", "cedre"][s.leaf_shape]
+	var tex := "res://textures/%s_couleur.png" % key
+	if ResourceLoader.exists(tex):
+		mat.set_shader_parameter("use_tex", true)
+		mat.set_shader_parameter("bark_tex", load(tex))
+		mat.set_shader_parameter("bark_height", load("res://textures/%s_relief.png" % key))
 	return mat
 
 
