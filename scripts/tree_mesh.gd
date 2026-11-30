@@ -425,6 +425,7 @@ func _cap(ring: int, tip: Vector3, flip: bool) -> void:
 		wc0.append(wc0[ring * 4 + e])
 		wc1.append(wc1[ring * 4 + e])
 		wc2.append(wc2[ring * 4 + e])
+	wc3.append(wc3[ring])
 	for k in sides:
 		idx.append(ring + k + (1 if flip else 0))
 		idx.append(ring + k + (0 if flip else 1))
