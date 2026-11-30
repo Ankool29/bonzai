@@ -1,30 +1,56 @@
-# Étape 39 : pousses fortes (rapport du 30/11, proposition 1)
+# Étape 39 (refaite) : dominance apicale et contrôle apical, par espèce
 
-Validé par le joueur le 30/11/2026 (« on passe à l'étape 39 »). Fait, réglage à juger en jeu.
+En attente de validation par le joueur. La première version (PR #77) renforçait le contrôle apical de presque toutes
+les espèces sans recherche préalable : c'était l'inverse de la réalité pour l'orme et l'érable. Elle est remplacée.
 
-## Changements (`tree_sim.gd`, `_allocate` et `_shoot`)
-- `dominance` : la vigueur est répartie entre l'axe et la branche latérale selon (part de chacun)^dominance au lieu
-  d'une proportion simple : les branches les mieux placées en reçoivent davantage. 1,2 par défaut ; érable 1,3 ;
-  pin 1,1 ; genévrier 1 (pousse lente et régulière).
-- `neo` : une pousse très vigoureuse peut faire jusqu'à 1,5 × `max_per_flush` nœuds par poussée.
-- `len_max` : entre-nœud le plus long porté de 1,6 à 2,4 fois l'entre-nœud de l'espèce.
+## Botanique (sources)
+- Deux mécanismes distincts :
+  - **dominance apicale** : la pointe d'une pousse empêche ses bourgeons latéraux de démarrer (Cline 1997,
+    « Concepts and terminology of apical dominance ») ;
+  - **contrôle apical** : les pousses du dessus freinent la croissance des branches déjà parties ; si on les coupe,
+    la branche grandit et se redresse (Wilson 2000, American Journal of Botany 87:601).
+  - La séparation en deux phases (démarrage des bourgeons, puis croissance sous contrôle apical) est reprise par
+    Cline et Harrington 2007 (Canadian Journal of Forest Research 37:74).
+- Port de l'arbre (Journal of Arboriculture 6(4):105 ; Brown, McAlpine et Kormanik 1967) :
+  - **excurrent** (la plupart des conifères : pin, cèdre) : dominance apicale **faible** (un rameau latéral à presque
+    chaque nœud de la pousse de l'année) mais contrôle apical **fort** : la flèche domine, silhouette conique ;
+  - **décurrent** (la plupart des feuillus : orme, érable) : dominance apicale **forte** (peu ou pas de rameaux
+    latéraux sur la pousse de l'année) mais contrôle apical **faible** : les branches concurrencent la flèche, cime
+    ronde. Tous les arbres commencent excurrents et la plupart deviennent décurrents en vieillissant (Alabama
+    Extension FOR-2163).
+  - Attention : certains textes de vulgarisation appellent « dominance apicale » ce qui est le contrôle apical
+    (Iowa State) ; on suit ici la terminologie de Cline et de Wilson.
+- Ramification **proleptique** : chez la plupart des espèces tempérées, les bourgeons latéraux ne partent pas
+  l'année où ils se forment ; ils passent l'hiver et partent au printemps suivant (Wu et Hinckley 2001, cité par
+  Cline et Dong-Il 2002, Annals of Botany ; orme : bourgeons proleptiques, Ulmus procera, thèse Massey). Les
+  rameaux **sylleptiques** (partis la même saison) sont l'exception, sur les jeunes arbres et les pousses très
+  vigoureuses ; ils ont un premier entre-nœud long (CIRAD, GreenLab).
+- Plusieurs poussées dans l'année chez les jeunes arbres : c'est surtout la **pointe** qui repousse (Cline et
+  Harrington 2007).
 
-## Réglage au banc (6 espèces, 3 réglages : γ 1 / 1,2 / 1,3)
-- γ 1,3 partout doublait les entre-nœuds de l'érable et du cèdre ; le pin montait à 3 m en 10 ans (pot de 8 L).
-- Retenu : γ 1,2 (érable 1,3, pin 1,1, genévrier 1), néo 1,5, entre-nœud max 2,4.
+## Écart dans le jeu aujourd'hui
+- Les bourgeons latéraux nés au printemps partent dès les poussées d'été de la même année (ramification sylleptique
+  quasi systématique) : trop de pointes, vigueur dispersée, pousses courtes (9e décile vers 4 cm sur l'orme).
+- Un seul réglage (part apicale λ) pour toutes les espèces : pas de différence excurrent / décurrent.
 
-## Résultats (pot de 8 L, sans taille, graine 1)
-| Espèce | Hauteur à 10 ans (avant → après) | Plus longue pousse de la 5e année (avant → après) | Entre-nœuds à 8 ans | Sommets à 8 ans |
-|---|---|---|---|---|
-| Orme | 64 → 89 cm | 9,7 → 12,7 cm | 8 500 → 8 900 | 750 k → 825 k |
-| Érable | 33 → 91 cm | 7,1 → 21,6 cm | 2 300 → 5 500 | 295 k → 770 k |
-| Pin | 92 → 168 cm | 8,8 → (chandelles 9e décile 6 cm à 10 ans) | 710 → 740 | 86 k |
-| Cèdre | 50 → 139 cm | 5,5 → 19,8 cm | 1 660 → 3 600 | 210 k → 420 k |
-| Ginkgo | 49 → 63 cm | 7,3 → 7,8 cm | 940 → 1 170 | 134 k → 168 k |
-| Genévrier | inchangé | inchangé | inchangé | inchangé |
+## Ce qui change
+1. **Bourgeons proleptiques** : un bourgeon latéral né dans l'année ne part pas avant le printemps suivant, sauf
+   sur une pousse très vigoureuse (vigueur au-dessus d'un seuil par espèce) : rameau sylleptique, premier
+   entre-nœud long. Les poussées d'été font surtout repousser les pointes. Le pincement, la coupe et l'effeuillage
+   lèvent cette règle sur les bourgeons qu'ils réveillent (comme aujourd'hui).
+2. **Dominance apicale par espèce** (`ad`) : au printemps, la probabilité qu'un bourgeon latéral d'un an parte
+   diminue avec la force de la dominance ; les bourgeons du haut de la pousse partent d'abord (acrotonie, déjà
+   présente). Forte : orme, érable, ginkgo. Faible : pin (déjà réglé par les couronnes), cèdre, genévrier.
+3. **Contrôle apical par espèce** (`ac`, part de vigueur gardée par la flèche et les pousses du haut) : fort pour
+   le pin et le cèdre (silhouette conique) ; faible pour l'orme, l'érable, le ginkgo (cime ronde), qui deviennent
+   d'autant plus étalés qu'ils vieillissent.
+4. La première version (`dominance`, `neo`, `len_max`) est retirée sauf l'entre-nœud plus long des pousses très
+   vigoureuses, s'il reste utile après le réglage.
 
-## Ce qui reste
-- La flèche et les branches de tête poussent maintenant comme sur un arbre libre en pot (forte dominance du haut),
-  mais la plupart des pousses restent courtes (9e décile toujours vers 4 cm sur l'orme) : en pot, la vigueur se
-  partage entre trop de bourgeons qui partent. Piste suivante : moins de bourgeons faibles qui débourrent.
-- Érable et cèdre : deux fois plus d'entre-nœuds et de sommets à 8 ans (restent sous l'orme).
+## Vérification
+- Banc, 6 espèces : nombre de pointes, part des rameaux sylleptiques, longueur des pousses (moyenne, 9e décile,
+  plus longue), hauteur et largeur (rapport largeur / hauteur : conique pour le pin et le cèdre, ronde pour l'orme
+  et l'érable), entre-nœuds et sommets à 8 ans (objectif : pas plus qu'avant).
+- Cible pour l'orme libre en pot de 8 L : pousses fortes de 5 à 8 nœuds (Kuromatsu Bonsai), 9e décile au-delà de
+  10 cm, cime plus large que haute en vieillissant.
+- Dessin Python de la silhouette de chaque espèce à 8 ans avant d'envoyer.
