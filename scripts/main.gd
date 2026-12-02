@@ -12,6 +12,8 @@ var in_garden := false             # vue du jardin ; sinon écran de travail de 
 var sun := DirectionalLight3D.new()
 var env := Environment.new()
 var realistic := false  # style réaliste (étape 34), gardé dans user://reglages.cfg
+var ascii := 0  # style ASCII (étape 41) : taille des cellules en px (6, 8 ou 12), 0 = sans
+var ascii_rect := ColorRect.new()  # filtre plein écran, sous l'interface
 const SETTINGS := "user://reglages.cfg"
 var max_dist := 2.0                # recul maximal de la caméra
 var press_ms := 0                  # début du toucher (appui long)
@@ -135,6 +137,17 @@ func _ready() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SETTINGS) == OK:
 		realistic = cfg.get_value("affichage", "realiste", false)
+		ascii = cfg.get_value("affichage", "ascii", 0)
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://shaders/ascii.gdshader")
+	sm.set_shader_parameter("glyphs", load("res://ui/ascii_glyphs.png"))
+	ascii_rect.material = sm
+	ascii_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ascii_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var al := CanvasLayer.new()
+	al.layer = 0  # sous la couche des boutons (1) : l'interface reste nette
+	al.add_child(ascii_rect)
+	add_child(al)
 	_apply_style()
 	world.add_child(exhibit)
 	world.add_child(wood_mi)
@@ -620,18 +633,29 @@ func _mode() -> void:
 
 ## Style réaliste (étape 34) : ciel qui éclaire, rendu filmique, ombres douces même au travail ; le shader
 ## change d'éclairage par le réglage global « realistic ».
+## Le bouton fait le tour : dessiné → réaliste → ASCII fin → ASCII moyen → ASCII gros (étape 41).
 func _toggle_style() -> void:
-	realistic = not realistic
+	if realistic:
+		realistic = false
+		ascii = 6
+	elif ascii == 0:
+		realistic = true
+	else:
+		ascii = {6: 8, 8: 12, 12: 0}[ascii]
 	var cfg := ConfigFile.new()
 	cfg.set_value("affichage", "realiste", realistic)
+	cfg.set_value("affichage", "ascii", ascii)
 	cfg.save(SETTINGS)
 	_apply_style()
 	_mode()
-	_say("Style réaliste." if realistic else "Style dessiné.")
+	_say("Style réaliste." if realistic else {0: "Style dessiné.", 6: "ASCII fin.", 8: "ASCII moyen.", 12: "ASCII gros."}[ascii])
 
 
 func _apply_style() -> void:
 	RenderingServer.global_shader_parameter_set("realistic", realistic)
+	ascii_rect.visible = ascii > 0
+	ascii_rect.material.set_shader_parameter("cell", ascii * ui_scale)
+	env.background_color = Color.BLACK if ascii > 0 else Color(0.93, 0.9, 0.84)  # fond noir : vide = espace
 	if realistic:
 		var sky_mat := ProceduralSkyMaterial.new()
 		sky_mat.sky_top_color = Color(0.36, 0.55, 0.85)

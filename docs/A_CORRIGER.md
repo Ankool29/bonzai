@@ -35,3 +35,4 @@
 - Corrigé (étape 38) : une coupe d'automne ne réveillait plus les bourgeons au printemps (réveil effacé au 1er janvier).
 - Étape 39 : 9e décile des pousses de l'orme à 7,8 cm (cible > 10 cm) ; orme +29 % de sommets à 8 ans ; érable peu étalé.
 - Étape 40 : soleil fixe (ni course du jour ni saisons) ; le côté au soleil ne sèche pas plus vite (pas d'arrosage).
+- Étape 41 (style ASCII) : écart au cahier, la surbrillance de la branche et le repère de coupe sont en 3D, donc passés eux aussi en caractères (rouges, visibles) au lieu de rester nets. Filtre jamais vu dans le jeu : seuil des traits (`edge`) à régler à l'œil.
